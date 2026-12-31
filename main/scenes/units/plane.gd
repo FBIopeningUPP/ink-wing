@@ -5,6 +5,7 @@ signal destroyed(plane: PlaneUnit)
 signal stats_changed(plane: PlaneUnit)
 
 const PROJECTILE_SCENE: PackedScene = preload("res://scenes/weapons/projectile.tscn")
+const EXPLOSION_SCENE: PackedScene = preload("res://scenes/weapons/explosion.tscn")
 
 @export var data: UnitData
 @export var waypoint_reach_distance: float = 20
@@ -197,11 +198,16 @@ func _fire_at(target: Area2D) -> void:
 	ammo -= 1
 	_fire_cooldown = 1 / maxf(data.fire_rate, 0.1)
 	stats_changed.emit(self)
+	AudioManager.play_shoot()
 
 func _die() -> void:
 	if team == GameManager.Team.ENEMY and data != null:
 		GameManager.add_money(data.bounty)
 	destroyed.emit(self)
+	var boom: Explosion = EXPLOSION_SCENE.instantiate() as Explosion
+	boom.global_position = global_position
+	get_tree().current_scene.add_child(boom)
+	AudioManager.play_explosion(false)
 	queue_free()
 
 func _get_steer_target() -> Vector2:

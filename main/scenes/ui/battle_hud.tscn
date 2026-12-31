@@ -1,0 +1,107 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scenes/ui/battle_hud.gd" id="1"]
+
+[node name="BattleHUD" type="CanvasLayer"]
+script = ExtResource("1")
+
+[node name="TopBar" type="HBoxContainer" parent="."]
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 16.0
+offset_top = 10.0
+offset_right = -16.0
+offset_bottom = 44.0
+grow_horizontal = 2
+theme_override_constants/separation = 28
+
+[node name="MoneyLabel" type="Label" parent="TopBar"]
+layout_mode = 2
+text = "$ 200"
+theme_override_colors/font_color = Color(0.168627, 0.176471, 0.258824, 1)
+
+[node name="TimeLabel" type="Label" parent="TopBar"]
+layout_mode = 2
+text = "00:00"
+theme_override_colors/font_color = Color(0.168627, 0.176471, 0.258824, 1)
+
+[node name="PausedLabel" type="Label" parent="TopBar"]
+visible = false
+layout_mode = 2
+text = "PAUSED"
+theme_override_colors/font_color = Color(0.756863, 0.0705882, 0.121569, 1)
+
+[node name="BuyBar" type="HBoxContainer" parent="."]
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = -52.0
+offset_right = 380.0
+offset_bottom = -14.0
+grow_vertical = 0
+theme_override_constants/separation = 8
+
+[node name="BuyFighterButton" type="Button" parent="BuyBar"]
+layout_mode = 2
+text = "Fighter ($60)"
+
+[node name="BuyBomberButton" type="Button" parent="BuyBar"]
+layout_mode = 2
+text = "Bomber ($100)"
+
+[node name="BuyGunshipButton" type="Button" parent="BuyBar"]
+layout_mode = 2
+text = "Gunship ($120)"
+
+[node name="PlanePanel" type="PanelContainer" parent="."]
+visible = false
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -220.0
+offset_top = -96.0
+offset_right = -16.0
+offset_bottom = -14.0
+grow_horizontal = 0
+grow_vertical = 0
+
+[node name="VBox" type="VBoxContainer" parent="PlanePanel"]
+layout_mode = 2
+
+[node name="NameLabel" type="Label" parent="PlanePanel/VBox"]
+layout_mode = 2
+text = "Fighter"
+
+[node name="HpLabel" type="Label" parent="PlanePanel/VBox"]
+layout_mode = 2
+text = "HP: 80 / 80"
+
+[node name="AmmoLabel" type="Label" parent="PlanePanel/VBox"]
+layout_mode = 2
+text = "Ammo: 24 / 24"
+
+[node name="EndOverlay" type="CenterContainer" parent="."]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Box" type="VBoxContainer" parent="EndOverlay"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="ResultLabel" type="Label" parent="EndOverlay/Box"]
+layout_mode = 2
+text = "VICTORY"
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(0.168627, 0.176471, 0.258824, 1)
+theme_override_font_sizes/font_size = 42
+
+[node name="RestartButton" type="Button" parent="EndOverlay/Box"]
+layout_mode = 2
+text = "Play Again"

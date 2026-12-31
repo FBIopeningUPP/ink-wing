@@ -4,6 +4,7 @@ extends Area2D
 signal destroyed(unit: GroundUnit)
 
 const PROJECTILE_SCENE: PackedScene = preload("res://scenes/weapons/projectile.tscn")
+const EXPLOSION_SCENE: PackedScene = preload("res://scenes/weapons/explosion.tscn")
 
 @export var data: UnitData
 @export var team: GameManager.Team = GameManager.Team.ENEMY
@@ -118,4 +119,9 @@ func _die() -> void:
 		GameManager.end_battle(team == GameManager.Team.ENEMY)
 	
 	destroyed.emit(self)
+	var boom: Explosion = EXPLOSION_SCENE.instantiate() as Explosion
+	boom.global_position = global_position
+	boom.scale = Vector2.ONE * 1.8
+	get_tree().current_scene.add_child(boom)
+	AudioManager.play_explosion(true)
 	queue_free()

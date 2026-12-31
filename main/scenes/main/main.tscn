@@ -11,6 +11,7 @@
 [ext_resource type="Resource" path="res://resources/units/tank.tres" id="9"]
 [ext_resource type="Resource" path="res://resources/units/fighter.tres" id="10"]
 [ext_resource type="Script" uid="uid://dpm1h6rob515k" path="res://scenes/main/enemy_ai.gd" id="11"]
+[ext_resource type="PackedScene" path="res://scenes/ui/battle_hud.tscn" id="12"]
 
 [node name="Main" type="Node2D" unique_id=252687059]
 script = ExtResource("3")
@@ -66,3 +67,5 @@ data = ExtResource("9")
 
 [node name="EnemyAI" type="Node" parent="." unique_id=1324294915]
 script = ExtResource("11")
+
+[node name="BattleHUD" parent="." unique_id=1170993414 instance=ExtResource("12")]
