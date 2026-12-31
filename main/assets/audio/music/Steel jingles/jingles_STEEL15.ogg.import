@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://bdbnaq0mq3l7q"
+path="res://.godot/imported/jingles_STEEL15.ogg-fc3dd408514a175572eb796a68c8350d.oggvorbisstr"
+
+[deps]
+
+source_file="res://assets/audio/music/Steel jingles/jingles_STEEL15.ogg"
+dest_files=["res://.godot/imported/jingles_STEEL15.ogg-fc3dd408514a175572eb796a68c8350d.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

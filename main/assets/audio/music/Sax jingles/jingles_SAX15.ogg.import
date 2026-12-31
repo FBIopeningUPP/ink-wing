@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://1omg6wshlhdl"
+path="res://.godot/imported/jingles_SAX15.ogg-9ee8d8ed632c63f2d92c13363ffd6e4b.oggvorbisstr"
+
+[deps]
+
+source_file="res://assets/audio/music/Sax jingles/jingles_SAX15.ogg"
+dest_files=["res://.godot/imported/jingles_SAX15.ogg-9ee8d8ed632c63f2d92c13363ffd6e4b.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4
