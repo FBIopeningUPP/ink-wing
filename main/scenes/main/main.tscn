@@ -1,27 +1,68 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene format=3 uid="uid://yjfl3y8y3y0k"]
 
 [ext_resource type="PackedScene" path="res://scenes/units/plane.tscn" id="1"]
-[ext_resource type="Script" path="res://scenes/main/path_controller.gd" id="2"]
-[ext_resource type="Script" path="res://scenes/main/main.gd" id="3"]
+[ext_resource type="Script" uid="uid://drla8kqo3dbef" path="res://scenes/main/path_controller.gd" id="2"]
+[ext_resource type="Script" uid="uid://t40fyw1gqa0h" path="res://scenes/main/main.gd" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/units/airfield.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/units/ground_unit.tscn" id="5"]
+[ext_resource type="Resource" path="res://resources/units/hq.tres" id="6"]
+[ext_resource type="Resource" path="res://resources/units/turret.tres" id="7"]
+[ext_resource type="Resource" path="res://resources/units/factory.tres" id="8"]
+[ext_resource type="Resource" path="res://resources/units/tank.tres" id="9"]
+[ext_resource type="Resource" path="res://resources/units/fighter.tres" id="10"]
+[ext_resource type="Script" uid="uid://dpm1h6rob515k" path="res://scenes/main/enemy_ai.gd" id="11"]
 
-[node name="Main" type="Node2D"]
+[node name="Main" type="Node2D" unique_id=252687059]
 script = ExtResource("3")
 
-[node name="PaperBackground" type="ColorRect" parent="."]
+[node name="PaperBackground" type="ColorRect" parent="." unique_id=1350446965]
 offset_right = 1280.0
 offset_bottom = 720.0
 mouse_filter = 2
 color = Color(0.956863, 0.937255, 0.882353, 1)
 
-[node name="Plane" parent="." instance=ExtResource("1")]
+[node name="Plane" parent="." unique_id=1304670994 instance=ExtResource("1")]
 position = Vector2(320, 360)
+data = ExtResource("10")
 
-[node name="PathController" type="Node2D" parent="."]
+[node name="Airfield" parent="." unique_id=284624624 instance=ExtResource("4")]
+position = Vector2(140, 560)
+
+[node name="PathController" type="Node2D" parent="." unique_id=1352209295]
 script = ExtResource("2")
 
-[node name="PreviewLine" type="Line2D" parent="PathController"]
+[node name="PreviewLine" type="Line2D" parent="PathController" unique_id=202636939]
 width = 3.0
 default_color = Color(0.756863, 0.0705882, 0.121569, 0.784314)
 joint_mode = 2
 begin_cap_mode = 2
 end_cap_mode = 2
+
+[node name="PlayerHQ" parent="." unique_id=2112490061 instance=ExtResource("5")]
+position = Vector2(150, 360)
+data = ExtResource("6")
+team = 0
+
+[node name="PlayerTurret" parent="." unique_id=789815387 instance=ExtResource("5")]
+position = Vector2(280, 260)
+data = ExtResource("7")
+team = 0
+
+[node name="EnemyHQ" parent="." unique_id=469790008 instance=ExtResource("5")]
+position = Vector2(1120, 360)
+data = ExtResource("6")
+
+[node name="EnemyFactory" parent="." unique_id=1185992024 instance=ExtResource("5")]
+position = Vector2(960, 210)
+data = ExtResource("8")
+
+[node name="EnemyTurret" parent="." unique_id=134081214 instance=ExtResource("5")]
+position = Vector2(920, 420)
+data = ExtResource("7")
+
+[node name="EnemyTank" parent="." unique_id=1417377896 instance=ExtResource("5")]
+position = Vector2(820, 310)
+data = ExtResource("9")
+
+[node name="EnemyAI" type="Node" parent="." unique_id=1324294915]
+script = ExtResource("11")

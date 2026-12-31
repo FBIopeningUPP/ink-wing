@@ -18,6 +18,6 @@ max_ammo = 24
 damage_vs_air = 18.0
 damage_vs_ground = 4.0
 fire_range = 220.0
-fire_rate = 3.5
+fire_rate = 12.0
 fire_cone_degrees = 26.0
 projectile_speed = 580.0

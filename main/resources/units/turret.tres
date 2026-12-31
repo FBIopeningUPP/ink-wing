@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="UnitData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://resources/units/unit_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/planes/Vector/turret_double.svg" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Turret"
+kind = 3
+texture = ExtResource("2")
+cost = 0
+bounty = 50
+max_hp = 150.0
+speed = 0.0
+orbit_radius = 0.0
+max_ammo = 999
+damage_vs_air = 14.0
+damage_vs_ground = 0.0
+fire_range = 210.0
+fire_rate = 1.5
+projectile_speed = 440.0

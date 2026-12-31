@@ -80,7 +80,11 @@ func _handle_release(mouse_pos: Vector2) -> void:
 		plane_selected.emit(plane)
 		return
 	
-	plane.set_path(PackedVector2Array([mouse_pos]))
+	var enemy: Area2D = _find_enemy_unit_at(mouse_pos)
+	if enemy != null:
+		plane.set_chase_target(enemy)
+	else:
+		plane.set_path(PackedVector2Array([mouse_pos]))
 
 func _handle_cancel(mouse_pos: Vector2) -> void:
 	if _active_plane != null:
@@ -113,3 +117,21 @@ func _find_player_plane_at(world_pos: Vector2) -> PlaneUnit:
 			best_plane = plane
 		
 	return best_plane
+
+func _find_enemy_unit_at(world_pos: Vector2) -> Area2D:
+	var best_enemy: Area2D = null
+	var best_distance: float = INF
+	
+	for node: Node in get_tree().get_nodes_in_group("enemy_units"):
+		var enemy: Area2D = node as Area2D
+		if enemy == null or not is_instance_valid(enemy):
+			continue
+		var radius: float = 34
+		if enemy.has_method("get_click_radius"):
+			radius = enemy.get_click_radius()
+		var distance: float = enemy.global_position.distance_to(world_pos)
+		if distance <= radius and distance < best_distance:
+			best_distance = distance
+			best_enemy = enemy
+	
+	return best_enemy

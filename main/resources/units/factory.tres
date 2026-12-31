@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="UnitData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://resources/units/unit_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/planes/Vector/building_factory.svg" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Factory"
+kind = 5
+texture = ExtResource("2")
+cost = 0
+bounty = 120
+max_hp = 300.0
+speed = 0.0
+orbit_radius = 0.0
+max_ammo = 0
+damage_vs_air = 0.0
+damage_vs_ground = 0.0
+fire_range = 0.0
+fire_rate = 0
+projectile_speed = 420.0

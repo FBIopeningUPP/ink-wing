@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="UnitData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://resources/units/unit_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/planes/Vector/unit_tank.svg" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Tank"
+kind = 4
+texture = ExtResource("2")
+cost = 0
+bounty = 45
+max_hp = 180.0
+speed = 0.0
+orbit_radius = 0.0
+max_ammo = 999
+damage_vs_air = 10.0
+damage_vs_ground = 0.0
+fire_range = 180.0
+fire_rate = 1.1
+projectile_speed = 380.0

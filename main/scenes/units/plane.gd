@@ -30,6 +30,7 @@ var _is_orbiting: bool = true
 var _shadow_offset: Vector2 = Vector2(8, 12)
 var _fire_cooldown: float = 0
 var _fill_max_width: float = 34
+var _chase_target: Area2D = null
 
 func _ready() -> void:
 	_orbit_center = global_position
@@ -95,6 +96,7 @@ func refill_ammo_and_repair(repair_amount: float) -> void:
 
 func set_path(points: PackedVector2Array) -> void:
 	_waypoints.clear()
+	_chase_target = null
 	for point: Vector2 in points:
 		_waypoints.append(point)
 	
@@ -106,8 +108,19 @@ func set_path(points: PackedVector2Array) -> void:
 	_orbit_center = _waypoints[_waypoints.size() - 1]
 	_refresh_path_line()
 
+func set_chase_target(target: Area2D) -> void:
+	if target == null or not is_instance_valid(target):
+		clear_path()
+		return
+		_waypoints.clear()
+	_chase_target = target
+	_is_orbiting = false
+	_orbit_center = target.global_position
+	_refresh_path_line()
+
 func clear_path() -> void:
 	_waypoints.clear()
+	_chase_target = null
 	_orbit_center = global_position
 	_is_orbiting = true
 	_refresh_path_line()
@@ -192,6 +205,13 @@ func _die() -> void:
 	queue_free()
 
 func _get_steer_target() -> Vector2:
+	if _chase_target != null:
+		if is_instance_valid(_chase_target):
+			_orbit_center = _chase_target.global_position
+			return _chase_target.global_position
+		_chase_target = null
+		_orbit_center = global_position
+		_is_orbiting = true
 	while not _waypoints.is_empty():
 		if global_position.distance_to(_waypoints[0]) <= waypoint_reach_distance:
 			_waypoints.remove_at(0)
@@ -215,6 +235,11 @@ func _update_health_bar() -> void:
 	health_fill.size.x = _fill_max_width * ratio
 
 func _refresh_path_line() -> void:
+	if _chase_target != null and is_instance_valid(_chase_target):
+		path_line.default_color = Color(0.85, 0.15, 0.18, 0.78)
+		path_line.points = PackedVector2Array([global_position, _chase_target.global_position])
+		return
+	path_line.default_color = Color(0.168627, 0.176471, 0.258824, 0.705882)
 	if _waypoints.is_empty():
 		path_line.clear_points()
 		return
