@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="UnitData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://resources/units/unit_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/planes/Vector/unit_plane_a.svg" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Fighter"
+kind = 0
+texture = ExtResource("2")
+cost = 60
+bounty = 35
+max_hp = 80.0
+speed = 165.0
+turn_speed = 5.5
+orbit_radius = 46.0
+max_ammo = 24
+damage_vs_air = 18.0
+damage_vs_ground = 4.0
+fire_range = 220.0
+fire_rate = 3.5
+fire_cone_degrees = 26.0
+projectile_speed = 580.0

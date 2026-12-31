@@ -1,0 +1,115 @@
+class_name PathController
+extends Node2D
+
+signal plane_selected(plane: PlaneUnit)
+
+@export var min_drag_distance: float = 16
+
+@onready var preview_line: Line2D = $PreviewLine
+
+var _active_plane: PlaneUnit = null
+var _is_dragging: bool = false
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	preview_line.top_level = true
+	preview_line.global_position = Vector2.ZERO
+	preview_line.global_rotation = 0
+	preview_line.clear_points()
+
+func _process(delta: float) -> void:
+	if _active_plane == null:
+		return
+	if not is_instance_valid(_active_plane):
+		_reset_drag()
+		return
+	if not _is_dragging:
+		return
+	
+	var mouse_pos: Vector2 = get_global_mouse_position()
+	_active_plane.set_path(PackedVector2Array([mouse_pos]))
+	preview_line.points = PackedVector2Array([_active_plane.global_position, mouse_pos])
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("cancel_order"):
+		_handle_cancel(get_global_mouse_position())
+		return
+	
+	if event.is_action_pressed("select_drag"):
+		_handle_press(get_global_mouse_position())
+		return
+	
+	if event.is_action_released("select_drag") and _active_plane != null:
+		_handle_release(get_global_mouse_position())
+		return
+	
+	if event is InputEventMouseMotion and _active_plane != null:
+		_handle_drag(get_global_mouse_position())
+	
+func _handle_press(mouse_pos: Vector2) -> void:
+	var plane: PlaneUnit = _find_player_plane_at(mouse_pos)
+	if plane == null:
+		return
+	
+	_active_plane = plane
+	_is_dragging = false
+	preview_line.clear_points()
+
+func _handle_drag(mouse_pos: Vector2) -> void:
+	if not is_instance_valid(_active_plane):
+		_reset_drag()
+		return
+	
+	if not _is_dragging and _active_plane.global_position.distance_to(mouse_pos) >= min_drag_distance:
+		_is_dragging = true
+	
+	if _is_dragging:
+		_active_plane.set_path(PackedVector2Array([mouse_pos]))
+		preview_line.points = PackedVector2Array([_active_plane.global_position, mouse_pos])
+
+func _handle_release(mouse_pos: Vector2) -> void:
+	var plane: PlaneUnit = _active_plane
+	var was_dragging: bool = _is_dragging
+	
+	_reset_drag()
+	
+	if not is_instance_valid(plane):
+		return
+	
+	if not was_dragging:
+		plane_selected.emit(plane)
+		return
+	
+	plane.set_path(PackedVector2Array([mouse_pos]))
+
+func _handle_cancel(mouse_pos: Vector2) -> void:
+	if _active_plane != null:
+		var plane: PlaneUnit = _active_plane
+		_reset_drag()
+		if is_instance_valid(plane):
+			plane.clear_path()
+		return
+	
+	var plane: PlaneUnit = _find_player_plane_at(mouse_pos)
+	if plane != null:
+		plane.clear_path()
+
+func _reset_drag() -> void: 
+	_active_plane = null
+	_is_dragging = false
+	preview_line.clear_points()
+
+func _find_player_plane_at(world_pos: Vector2) -> PlaneUnit:
+	var best_plane: PlaneUnit = null
+	var best_distance: float = INF
+	
+	for node: Node in get_tree().get_nodes_in_group("player_planes"):
+		var plane: PlaneUnit = node as PlaneUnit
+		if plane == null:
+			continue
+		var distance: float = plane.global_position.distance_to(world_pos)
+		if distance <= plane.get_click_radius() and distance < best_distance:
+			best_distance = distance
+			best_plane = plane
+		
+	return best_plane

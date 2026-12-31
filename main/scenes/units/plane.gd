@@ -1,30 +1,60 @@
 class_name PlaneUnit
 extends Area2D
 
-@export var speed: float = 130
-@export var turn_speed: float = 4.5
+signal destroyed(plane: PlaneUnit)
+signal stats_changed(plane: PlaneUnit)
+
+const PROJECTILE_SCENE: PackedScene = preload("res://scenes/weapons/projectile.tscn")
+
+@export var data: UnitData
 @export var waypoint_reach_distance: float = 20
-@export var orbit_radius: float = 48
 @export var team: GameManager.Team = GameManager.Team.PLAYER
 
 @onready var sprite: Sprite2D = $Sprite2D
 @onready var shadow: Sprite2D = $Shadow
 @onready var path_line: Line2D = $PathLine
+@onready var health_bar: Node2D = $HealthBar
+@onready var health_fill: ColorRect = $HealthBar/Fill
+
+var hp: float = 100
+var max_hp: float = 100
+var ammo: int = 20
+var max_ammo: int = 20
+var speed: float = 130
+var turn_speed: float = 4.5
+var orbit_radius: float = 48
 
 var _waypoints: Array[Vector2] = []
 var _orbit_center: Vector2 = Vector2.ZERO
 var _is_orbiting: bool = true
 var _shadow_offset: Vector2 = Vector2(8, 12)
+var _fire_cooldown: float = 0
+var _fill_max_width: float = 34
 
 func _ready() -> void:
 	_orbit_center = global_position
 	_shadow_offset = shadow.position
+	_fill_max_width = health_fill.size.x
+	
 	shadow.top_level = true
 	path_line.top_level = true
 	path_line.global_position = Vector2.ZERO
 	path_line.global_rotation = 0
-	_update_shadow()
-	_refresh_path_line()
+	health_bar.top_level = true
+	health_bar.global_rotation = 0
+	
+	_apply_data()
+	_update_visuals()
+	
+	if team == GameManager.Team.PLAYER:
+		add_to_group("player_planes")
+		add_to_group("player_units")
+		health_fill.color = Color("#2a9d8f")
+	else:
+		add_to_group("enemy_planes")
+		add_to_group("enemy_units")
+		health_fill.color = Color("#e63946")
+		sprite.modulate = Color("#f4a261")
 
 func _physics_process(delta: float) -> void:
 	var target: Vector2 = _get_steer_target()
@@ -32,9 +62,37 @@ func _physics_process(delta: float) -> void:
 	rotation = rotate_toward(rotation, desired_angle, turn_speed * delta)
 	global_position += Vector2.from_angle(rotation) * speed * delta
 	
-	_update_shadow()
-	_refresh_path_line()
+	_update_visuals()
+	_process_weapons(delta)
+
+func get_team() -> GameManager.Team:
+	return team
+
+func is_ground_unit() -> bool:
+	return false
+
+func take_damage(amount: float) -> void:
+	if hp <= 0:
+		return
+	hp = maxf(hp - amount, 0)
+	_update_health_bar()
+	stats_changed.emit(self)
 	
+	if hp <= 0:
+		_die()
+
+func refill_ammo_and_repair(repair_amount: float) -> void:
+	var changed: bool = false
+	if ammo < max_ammo:
+		ammo = max_ammo
+		changed = true
+	if hp < max_hp:
+		hp = minf(hp + repair_amount, max_hp)
+		_update_health_bar()
+		changed = true
+	if changed:
+		stats_changed.emit(self)
+
 func set_path(points: PackedVector2Array) -> void:
 	_waypoints.clear()
 	for point: Vector2 in points:
@@ -57,24 +115,104 @@ func clear_path() -> void:
 func get_click_radius() -> float:
 	return 28
 
+func _apply_data() -> void:
+	if data == null:
+		return
+	max_hp = data.max_hp
+	hp = max_hp
+	max_ammo = data.max_ammo
+	ammo = max_ammo
+	speed = data.speed
+	turn_speed = data.turn_speed
+	orbit_radius = data.orbit_radius
+	if data.texture != null:
+		sprite.texture = data.texture
+		shadow.texture = data.texture
+	_update_health_bar()
+
+func _process_weapons(delta: float) -> void:
+	if _fire_cooldown > 0:
+		_fire_cooldown -= delta
+	if data == null or ammo <= 0 or _fire_cooldown > 0:
+		return
+	
+	var target: Area2D = _find_target_in_cone()
+	if target == null:
+		return
+	
+	_fire_at(target)
+
+func _find_target_in_cone() -> Area2D:
+	var enemy_group: StringName = &"enemy_units" if team == GameManager.Team.PLAYER else &"player_units"
+	var best_target: Area2D = null
+	var best_distance: float = data.fire_range
+	var max_angle: float = deg_to_rad(data.fire_cone_degrees)
+	var forward: Vector2 = Vector2.from_angle(rotation)
+	
+	for node: Node in get_tree().get_nodes_in_group(enemy_group):
+		var candidate: Area2D = node as Area2D
+		if candidate == null or not is_instance_valid(candidate):
+			continue
+		
+		var is_ground: bool = candidate.has_method("is_ground_unit") and candidate.is_ground_unit()
+		var potential_dmg: float = data.damage_vs_ground if is_ground else data.damage_vs_air
+		if potential_dmg <= 0:
+			continue
+		
+		var to_target: Vector2 = candidate.global_position - global_position
+		var dist: float = to_target.length()
+		if dist > best_distance:
+			continue
+		
+		var angle_diff: float = absf(forward.angle_to(to_target))
+		if angle_diff <= max_angle:
+			best_distance = dist
+			best_target = candidate
+	
+	return best_target
+
+func _fire_at(target: Area2D) -> void:
+	var shot: Projectile = PROJECTILE_SCENE.instantiate() as Projectile
+	shot.global_position = global_position + Vector2.from_angle(rotation) * 20
+	shot.rotation = (target.global_position - global_position).angle()
+	shot.team = team
+	shot.speed = data.projectile_speed
+	shot.damage_vs_air = data.damage_vs_air
+	shot.damage_vs_ground = data.damage_vs_ground
+	get_tree().current_scene.add_child(shot)
+	
+	ammo -= 1
+	_fire_cooldown = 1 / maxf(data.fire_rate, 0.1)
+	stats_changed.emit(self)
+
+func _die() -> void:
+	if team == GameManager.Team.ENEMY and data != null:
+		GameManager.add_money(data.bounty)
+	destroyed.emit(self)
+	queue_free()
+
 func _get_steer_target() -> Vector2:
 	while not _waypoints.is_empty():
 		if global_position.distance_to(_waypoints[0]) <= waypoint_reach_distance:
 			_waypoints.remove_at(0)
 		else:
 			return _waypoints[0]
-	
 	if not _is_orbiting:
 		_is_orbiting = true
-	
 	var from_center: Vector2 = global_position - _orbit_center
 	var angle: float = from_center.angle() if from_center.length() > 1.0 else rotation
 	var tangent_angle: float = angle + 0.6
 	return _orbit_center + Vector2.from_angle(tangent_angle) * orbit_radius
-
-func _update_shadow() -> void:
+	
+func _update_visuals() -> void:
 	shadow.global_position = global_position + _shadow_offset
 	shadow.global_rotation = rotation + PI * 0.5
+	health_bar.global_position = global_position
+	_refresh_path_line()
+
+func _update_health_bar() -> void:
+	var ratio: float = clampf(hp / maxf(max_hp, 1), 0, 1)
+	health_fill.size.x = _fill_max_width * ratio
 
 func _refresh_path_line() -> void:
 	if _waypoints.is_empty():

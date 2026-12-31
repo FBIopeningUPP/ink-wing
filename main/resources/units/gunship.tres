@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="UnitData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://resources/units/unit_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/planes/Vector/unit_plane_double_a.svg" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Gunship"
+kind = 2
+texture = ExtResource("2")
+cost = 120
+bounty = 65
+max_hp = 180.0
+speed = 115.0
+turn_speed = 3.6
+orbit_radius = 54.0
+max_ammo = 30
+damage_vs_air = 12.0
+damage_vs_ground = 14.0
+fire_range = 200.0
+fire_rate = 2.2
+fire_cone_degrees = 32.0
+projectile_speed = 460.0
