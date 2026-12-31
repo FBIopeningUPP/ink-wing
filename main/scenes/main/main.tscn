@@ -1,4 +1,6 @@
-[gd_scene format=3]
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/units/plane.tscn" id="1"]
 
 [node name="Main" type="Node2D"]
 
@@ -7,3 +9,6 @@ offset_right = 1280.0
 offset_bottom = 720.0
 mouse_filter = 2
 color = Color(0.956863, 0.937255, 0.882353, 1)
+
+[node name="Plane" parent="." instance=ExtResource("1")]
+position = Vector2(320, 360)
