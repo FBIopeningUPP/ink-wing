@@ -73,3 +73,7 @@ func end_battle(player_won: bool) -> void:
 	battle_active = false
 	get_tree().paused = true
 	battle_ended.emit(player_won)
+
+func abandon_battle() -> void:
+	battle_active = false
+	set_paused(false)

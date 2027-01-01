@@ -118,3 +118,62 @@ theme_override_font_sizes/font_size = 42
 [node name="RestartButton" type="Button" parent="EndOverlay/Box"]
 layout_mode = 2
 text = "Play Again"
+
+[node name="MenuButton" type="Button" parent="."]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -104.0
+offset_top = 8.0
+offset_right = -16.0
+offset_bottom = 40.0
+grow_horizontal = 0
+text = "Menu"
+
+[node name="PauseOverlay" type="Control" parent="."]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Dim" type="ColorRect" parent="PauseOverlay"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.09, 0.1, 0.15, 0.45)
+
+[node name="Center" type="CenterContainer" parent="PauseOverlay"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Box" type="VBoxContainer" parent="PauseOverlay/Center"]
+custom_minimum_size = Vector2(260, 0)
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="PauseTitle" type="Label" parent="PauseOverlay/Center/Box"]
+layout_mode = 2
+text = "PAUSED"
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(1, 0.972549, 0.905882, 1)
+theme_override_font_sizes/font_size = 42
+
+[node name="ResumeButton" type="Button" parent="PauseOverlay/Center/Box"]
+layout_mode = 2
+text = "Resume"
+
+[node name="RestartButton" type="Button" parent="PauseOverlay/Center/Box"]
+layout_mode = 2
+text = "Restart Battle"
+
+[node name="LeaveButton" type="Button" parent="PauseOverlay/Center/Box"]
+layout_mode = 2
+text = "Leave Battle"

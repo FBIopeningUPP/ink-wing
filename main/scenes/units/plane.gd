@@ -90,8 +90,8 @@ func set_selected(value: bool) -> void:
 func _draw() -> void:
 	if not selected:
 		return
-	draw_arc(Vector2.ZERO, 31, 0, TAU, 36, Color("#2a9dbf", 0.25), 6, true)
-	draw_arc(Vector2.ZERO, 31, 0, TAU, 36, Color("#2a9dbf"), 2, true)
+	draw_arc(Vector2.ZERO, 31.0, 0.0, TAU, 36, Color("#2a9d8f", 0.25), 6.0, true)
+	draw_arc(Vector2.ZERO, 31.0, 0.0, TAU, 36, Color("#2a9d8f"), 2.0, true)
 	
 func get_team() -> GameManager.Team:
 	return team

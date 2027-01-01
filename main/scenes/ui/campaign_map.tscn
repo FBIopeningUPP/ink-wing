@@ -130,3 +130,27 @@ offset_bottom = -16.0
 grow_horizontal = 0
 grow_vertical = 0
 text = "Reset"
+
+[node name="AcesLabel" type="Label" parent="."]
+offset_left = 20.0
+offset_top = 64.0
+offset_right = 820.0
+offset_bottom = 110.0
+mouse_filter = 2
+text = "Aces"
+theme_override_colors/font_color = Color(0.168627, 0.176471, 0.258824, 1)
+theme_override_font_sizes/font_size = 16
+
+[node name="BackButton" type="Button" parent="."]
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -140.0
+offset_top = -104.0
+offset_right = -20.0
+offset_bottom = -64.0
+grow_horizontal = 0
+grow_vertical = 0
+text = "Back to Title"

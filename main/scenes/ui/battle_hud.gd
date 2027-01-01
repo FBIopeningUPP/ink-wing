@@ -7,6 +7,7 @@ const BOMBER_DATA: UnitData = preload("res://resources/units/bomber.tres")
 const GUNSHIP_DATA: UnitData = preload("res://resources/units/gunship.tres")
 const BATTLE_SCENE: String = "res://scenes/main/main.tscn"
 const CAMPAIGN_SCENE: String = "res://scenes/ui/campaign_map.tscn"
+const TITLE_SCENE: String = "res://scenes/ui/title_screen.tscn"
 
 @onready var money_label: Label = $TopBar/MoneyLabel
 @onready var time_label: Label = $TopBar/TimeLabel
@@ -25,6 +26,13 @@ const CAMPAIGN_SCENE: String = "res://scenes/ui/campaign_map.tscn"
 @onready var result_label: Label = $EndOverlay/Box/ResultLabel
 @onready var restart_button: Button = $EndOverlay/Box/RestartButton
 @onready var event_log: VBoxContainer = $EventLog
+
+@onready var menu_button: Button = $MenuButton
+@onready var pause_overlay: Control = $PauseOverlay
+@onready var resume_button: Button = $PauseOverlay/Center/Box/ResumeButton
+@onready var pause_restart_button: Button = $PauseOverlay/Center/Box/RestartButton
+@onready var leave_button: Button = $PauseOverlay/Center/Box/LeaveButton
+
 var _selected_plane: PlaneUnit = null
 
 const MAX_LOG_LINES: int = 5
@@ -45,6 +53,11 @@ func _ready() -> void:
 	buy_gunship_button.pressed.connect(func() -> void: _buy_plane(GUNSHIP_DATA))
 	restart_button.pressed.connect(_on_restart_pressed)
 	
+	menu_button.pressed.connect(_on_menu_pressed)
+	resume_button.pressed.connect(_on_resume_pressed)
+	pause_restart_button.pressed.connect(_on_pause_restart_pressed)
+	leave_button.pressed.connect(_on_leave_pressed)
+	
 	var path_controller: PathController = get_parent().get_node_or_null("PathController") as PathController
 	if path_controller != null:
 		path_controller.plane_selected.connect(_on_plane_selected)
@@ -53,6 +66,7 @@ func _ready() -> void:
 	_on_pause_changed(get_tree().paused)
 	plane_panel.visible = false
 	end_overlay.visible = false
+	pause_overlay.visible = false
 	get_tree().node_added.connect(_on_node_added)
 	_watch_existing_units()
 
@@ -80,8 +94,56 @@ func _on_money_changed(new_amount: int) -> void:
 	buy_bomber_button.disabled = new_amount < BOMBER_DATA.cost
 	buy_gunship_button.disabled = new_amount < GUNSHIP_DATA.cost
 
+func _unhandled_input(event: InputEvent) -> void:
+	if not GameManager.battle_active:
+		return
+	if event.is_action_pressed("ui_cancel"):
+		_toggle_pause_menu()
+		get_viewport().set_input_as_handled()
+
 func _on_pause_changed(paused: bool) -> void:
 	paused_label.visible = paused
+	if not paused:
+		pause_overlay.visible = false
+		resume_button.release_focus()
+
+func _on_menu_pressed() -> void:
+	AudioManager.play_click()
+	_open_pause_menu()
+
+func _toggle_pause_menu() -> void:
+	AudioManager.play_click()
+	if pause_overlay.visible:
+		_close_pause_menu()
+	else:
+		_open_pause_menu()
+
+func _open_pause_menu() -> void:
+	if not GameManager.battle_active:
+		return
+	pause_overlay.visible = true
+	GameManager.set_paused(true)
+	resume_button.grab_focus()
+
+func _close_pause_menu() -> void:
+	pause_overlay.visible = false
+	resume_button.release_focus()
+	GameManager.set_paused(false)
+
+func _on_resume_pressed() -> void:
+	AudioManager.play_click()
+	_close_pause_menu()
+
+func _on_pause_restart_pressed() -> void:
+	AudioManager.play_confirm()
+	GameManager.abandon_battle()
+	get_tree().change_scene_to_file(BATTLE_SCENE)
+
+func _on_leave_pressed() -> void:
+	AudioManager.play_click()
+	var target_scene: String = CAMPAIGN_SCENE if not CampaignManager.selected_island_id.is_empty() else TITLE_SCENE
+	GameManager.abandon_battle()
+	get_tree().change_scene_to_file(target_scene)
 
 func _on_plane_selected(plane: PlaneUnit) -> void:
 	_disconnect_selected_plane()
@@ -203,6 +265,8 @@ func _on_battle_ended(player_won: bool) -> void:
 	result_label.modulate = Color("#2a9d8f") if player_won else Color("#e63946")
 	end_overlay.visible = true
 	AudioManager.play_battle_end(player_won)
+	pause_overlay.visible = false
+	menu_button.visible = false
 	if not CampaignManager.selected_island_id.is_empty():
 		var island_text: String = "Island Secured" if player_won else "Island holds"
 		_log_event(island_text, LOG_GOOD if player_won else LOG_BAD)

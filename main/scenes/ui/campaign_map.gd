@@ -1,9 +1,11 @@
 extends Control
 
 const BATTLE_SCENE: String = "res://scenes/main/main.tscn"
+const TITLE_SCENE: String = "res://scenes/ui/title_screen.tscn"
 
 @onready var money_label: Label = $TopBar/MoneyLabel
 @onready var progress_label: Label = $TopBar/ProgressLabel
+@onready var aces_label: Label = $AcesLabel
 @onready var island_button: Array[Button] = [
 	$IslandsLayer/Island1Button,
 	$IslandsLayer/Island2Button,
@@ -14,6 +16,7 @@ const BATTLE_SCENE: String = "res://scenes/main/main.tscn"
 @onready var armor_button: Button = $UpgradeBar/ArmorButton
 @onready var speed_button: Button = $UpgradeBar/SpeedButton
 @onready var reset_button: Button = $ResetButton
+@onready var back_button: Button = $BackButton
 
 func _ready() -> void:
 	CampaignManager.campaign_changed.connect(_refresh_ui)
@@ -26,6 +29,7 @@ func _ready() -> void:
 	armor_button.pressed.connect(func() -> void: _buy_upgrade("armor"))
 	speed_button.pressed.connect(func() -> void: _buy_upgrade("speed"))
 	reset_button.pressed.connect(_on_reset_pressed)
+	back_button.pressed.connect(_on_back_pressed)
 	
 	_refresh_ui()
 	queue_redraw()
@@ -73,6 +77,19 @@ func _refresh_ui() -> void:
 	_refresh_upgrade_button(damage_button, "Damage", "damage")
 	_refresh_upgrade_button(armor_button, "Armor", "armor")
 	_refresh_upgrade_button(speed_button, "Speed", "speed")
+	_refresh_aces()
+
+func _refresh_aces() -> void:
+	var roster: PackedStringArray = PackedStringArray()
+	for ace: Dictionary in CampaignManager.aces:
+		var ace_name: String = str(ace.get("name", "?"))
+		if not bool(ace.get("alive", true)):
+			roster.append("%s - lost" % ace_name)
+			continue
+		var level: int = int(ace.get("level", 1))
+		var kills: int = int(ace.get("kills", 0))
+		roster.append("%s Lv.%d kills" % [ace_name, level, kills])
+	aces_label.text = "Aces\n" + "  ".join(roster)
 
 func _refresh_upgrade_button(button: Button, title: String, key: String) -> void:
 	var level: int = CampaignManager.get_upgrade_level(key)
@@ -99,3 +116,8 @@ func _launch_island(index: int) -> void:
 func _on_reset_pressed() -> void:
 	AudioManager.play_click()
 	CampaignManager.reset_campaign()
+
+func _on_back_pressed() -> void:
+	AudioManager.play_click()
+	CampaignManager.selected_island_id = ""
+	get_tree().change_scene_to_file(TITLE_SCENE)
