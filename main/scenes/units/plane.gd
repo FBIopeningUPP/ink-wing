@@ -6,6 +6,7 @@ signal stats_changed(plane: PlaneUnit)
 
 const PROJECTILE_SCENE: PackedScene = preload("res://scenes/weapons/projectile.tscn")
 const EXPLOSION_SCENE: PackedScene = preload("res://scenes/weapons/explosion.tscn")
+const SMOKE_TEXTURE: Texture2D = preload("res://assets/planes/Vector/effect_smoke_trail_0.svg")
 
 @export var data: UnitData
 @export var waypoint_reach_distance: float = 20
@@ -32,6 +33,9 @@ var _shadow_offset: Vector2 = Vector2(8, 12)
 var _fire_cooldown: float = 0
 var _fill_max_width: float = 34
 var _chase_target: Area2D = null
+var _base_modulate: Color = Color.WHITE
+var _hit_flash_timer: float = 0
+var _smoke_timer: float = 0
 
 func _ready() -> void:
 	_orbit_center = global_position
@@ -57,6 +61,7 @@ func _ready() -> void:
 		add_to_group("enemy_units")
 		health_fill.color = Color("#e63946")
 		sprite.modulate = Color("#f4a261")
+		_base_modulate = sprite.modulate
 
 func _physics_process(delta: float) -> void:
 	var target: Vector2 = _get_steer_target()
@@ -66,6 +71,8 @@ func _physics_process(delta: float) -> void:
 	
 	_update_visuals()
 	_process_weapons(delta)
+	_update_hit_flash(delta)
+	_update_damage_smoke(delta)
 
 func get_team() -> GameManager.Team:
 	return team
@@ -82,6 +89,9 @@ func take_damage(amount: float) -> void:
 	
 	if hp <= 0:
 		_die()
+	
+	_hit_flash_timer = 0.07
+	sprite.modulate = Color(2, 2, 2, 1)
 
 func refill_ammo_and_repair(repair_amount: float) -> void:
 	var changed: bool = false
@@ -256,3 +266,31 @@ func _refresh_path_line() -> void:
 		line_points.append(point)
 	path_line.points = line_points
 	
+func _update_hit_flash(delta: float) -> void:
+	if _hit_flash_timer > 0:
+		_hit_flash_timer -= delta
+		if _hit_flash_timer <= 0:
+			sprite.modulate = _base_modulate
+	if team == GameManager.Team.PLAYER:
+		health_fill.color = Color("#e9c46a") if ammo <= 0 else Color("#2a9d8f")
+	
+func _update_damage_smoke(delta: float) -> void:
+	if max_hp <= 0 or hp > max_hp * 0.4:
+		return
+	_smoke_timer -= delta
+	if _smoke_timer >0:
+		return
+	_smoke_timer = 0.18
+	
+	var puff: Sprite2D = Sprite2D.new()
+	puff.texture = SMOKE_TEXTURE
+	puff.global_position = global_position - Vector2.from_angle(rotation) * 16
+	puff.scale = Vector2.ONE * 0.55
+	puff.modulate = Color(1, 1, 1, 0.55)
+	get_tree().current_scene.add_child(puff)
+	
+	var tween: Tween = puff.create_tween()
+	tween.set_parallel(true)
+	tween.tween_property(puff, "scale", Vector2.ONE * 1.15, 0.45)
+	tween.tween_property(puff, "modulate:a", 0, 0.45)
+	tween.chain().tween_callback(puff.queue_free)

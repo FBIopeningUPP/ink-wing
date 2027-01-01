@@ -18,6 +18,8 @@ var hp: float = 100
 var max_hp: float = 100
 var _fire_cooldown: float = 0
 var _fill_max_width: float = 46
+var _base_modulate: Color = Color.WHITE
+var _hit_flash_timer: float = 0
 
 func _ready() -> void:
 	_fill_max_width = health_fill.size.x
@@ -37,6 +39,8 @@ func _ready() -> void:
 		health_fill.color = Color("#e63946")
 		sprite.modulate = Color("#f4a261")
 	
+	_base_modulate = sprite.modulate
+	
 	if data != null and data.kind == UnitData.UnitKind.HQ:
 		add_to_group("player_hq" if team == GameManager.Team.PLAYER else "enemy_hq")
 	elif data != null and data.kind == UnitData.UnitKind.FACTORY:
@@ -45,6 +49,11 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	health_bar.global_position = global_position
 	_process_weapons(delta)
+	
+	if _hit_flash_timer > 0:
+		_hit_flash_timer -= delta
+		if _hit_flash_timer <= 0:
+			sprite.modulate = _base_modulate
 
 func get_team() -> GameManager.Team:
 	return team
@@ -59,6 +68,8 @@ func take_damage(amount: float) -> void:
 	if hp <= 0:
 		return
 	hp = maxf(hp - amount, 0)
+	_hit_flash_timer = 0.07
+	sprite.modulate = Color(2, 2, 2, 1)
 	_update_health_bar()
 	if hp <= 0:
 		_die()
@@ -121,7 +132,7 @@ func _die() -> void:
 	destroyed.emit(self)
 	var boom: Explosion = EXPLOSION_SCENE.instantiate() as Explosion
 	boom.global_position = global_position
-	boom.scale = Vector2.ONE * 1.8
+	boom.target_scale = 2.6 if (data != null and data.kind == UnitData.UnitKind.HQ) else 1.9
 	get_tree().current_scene.add_child(boom)
 	AudioManager.play_explosion(true)
 	queue_free()
