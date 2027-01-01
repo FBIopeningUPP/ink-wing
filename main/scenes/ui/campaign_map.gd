@@ -2,13 +2,6 @@ extends Control
 
 const BATTLE_SCENE: String = "res://scenes/main/main.tscn"
 
-const ISLANDS: Array[Dictionary] = [
-	{"id": "coral_atoll", "name": "Coral Atoll", "reward": 120},
-	{"id": "mist_bay", "name": "Mist Bay", "reward": 160},
-	{"id": "iron_reef", "name": "Iron Reef", "reward": 200},
-	{"id": "storm_citadel", "name": "Storm Citadel", "reward": 300},
-]
-
 @onready var money_label: Label = $TopBar/MoneyLabel
 @onready var progress_label: Label = $TopBar/ProgressLabel
 @onready var island_button: Array[Button] = [
@@ -52,24 +45,31 @@ func _refresh_ui() -> void:
 	money_label.text = "$ %d" % CampaignManager.campaign_money
 	
 	var captured_count: int = 0
-	for i: int in ISLANDS.size():
-		var island: Dictionary = ISLANDS[i]
+	for i: int in CampaignManager.ISLANDS.size():
+		var island: Dictionary = CampaignManager.ISLANDS[i]
 		var id: String = str(island["id"])
 		var label: String = str(island["name"])
 		var captured: bool = CampaignManager.is_captured(id)
+		var unlocked: bool = i < CampaignManager.unlocked_islands
 		if captured:
 			captured_count += 1
-			island_button[i].text = "✔️ %s" % label
+			island_button[i].text = "%s (captured)" % label
 			island_button[i].modulate = Color("#2a9d8f")
-		else:
+			island_button[i].disabled = false
+		elif unlocked:
 			island_button[i].text = label
 			island_button[i].modulate = Color.WHITE
+			island_button[i].disabled = false
+		else:
+			island_button[i].text = "Locked - %s" % label
+			island_button[i].modulate = Color(1, 1, 1, 0.45)
+			island_button[i].disabled = true
 	
 	if CampaignManager.last_event.is_empty():
-		progress_label.text = "Islands: %d / %d" % [captured_count, ISLANDS.size()]
+		progress_label.text = "Islands: %d / %d" % [captured_count, CampaignManager.ISLANDS.size()]
 	else:
 		progress_label.text = CampaignManager.last_event
-		
+	
 	_refresh_upgrade_button(damage_button, "Damage", "damage")
 	_refresh_upgrade_button(armor_button, "Armor", "armor")
 	_refresh_upgrade_button(speed_button, "Speed", "speed")
@@ -89,7 +89,9 @@ func _buy_upgrade(key: String) -> void:
 		AudioManager.play_confirm()
 
 func _launch_island(index: int) -> void:
-	var island: Dictionary = ISLANDS[index]
+	if index >= CampaignManager.unlocked_islands:
+		return
+	var island: Dictionary = CampaignManager.ISLANDS[index]
 	CampaignManager.selected_island_id = str(island["id"])
 	AudioManager.play_click()
 	get_tree().change_scene_to_file(BATTLE_SCENE)

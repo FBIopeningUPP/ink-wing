@@ -57,12 +57,12 @@ func _exit_tree() -> void:
 		GameManager.battle_ended.disconnect(_on_battle_ended)
 	_disconnect_selected_plane()
 
-func _process(delta: float) -> void:
-	var remaining_seconds: int = max(0, int(ceilf(GameManager.BATTLE_DURATION - GameManager.battle_time)))
+func _process(_delta: float) -> void:
+	var remaining_seconds: int = maxi(0, int(ceilf(GameManager.BATTLE_DURATION - GameManager.battle_time)))
 	var minutes: int = remaining_seconds / 60
 	var seconds: int = remaining_seconds % 60
 	time_label.text = "%02d:%02d" % [minutes, seconds]
-	time_label.modulate = Color("#e63496")
+	time_label.modulate = Color("#e63946") if remaining_seconds <= 30 else Color.WHITE
 
 func _on_money_changed(new_amount: int) -> void:
 	money_label.text = "$ %d" % new_amount
@@ -136,10 +136,11 @@ func _on_battle_ended(player_won: bool) -> void:
 	result_label.modulate = Color("#2a9d8f") if player_won else Color("#e63946")
 	end_overlay.visible = true
 	AudioManager.play_battle_end(player_won)
+
 	if player_won and not CampaignManager.selected_island_id.is_empty():
-		var reward: int = CampaignManager.get_island_reward(CampaignManager.selected_island_id)
-		CampaignManager.capture_island(CampaignManager.selected_island_id, reward)
+		CampaignManager.capture_island(CampaignManager.selected_island_id)
 		CampaignManager.try_counter_attack(0.35)
+
 	elif not player_won and not CampaignManager.selected_island_id.is_empty():
 		CampaignManager.try_counter_attack(1)
 

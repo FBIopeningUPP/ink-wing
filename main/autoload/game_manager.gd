@@ -64,7 +64,7 @@ func _get_hq_health_ratio(group_name: StringName) -> float:
 		return -1.0
 	var hq: GroundUnit = hqs[0] as GroundUnit
 	if hq == null:
-		return -1
+		return -1.0
 	return clampf(hq.hp / maxf(hq.max_hp, 1.0), 0.0, 1.0)
 
 func end_battle(player_won: bool) -> void:

@@ -2,12 +2,12 @@ extends Node
 
 const SAVE_PATH: String = "user://ink-wing.json"
 
-const ISLAND_REWARDS: Dictionary = {
-	"coral_atoll": 120,
-	"mist_bay": 160,
-	"iron_reef": 200,
-	"storm_citadel": 300,
-}
+const ISLANDS: Array[Dictionary] = [
+	{"id": "coral_atoll", "name": "Coral Atoll", "reward": 120},
+	{"id": "mist_bay", "name": "Mist Bay", "reward": 160},
+	{"id": "iron_reef", "name": "Iron Reef", "reward": 200},
+	{"id": "storm_citadel", "name": "Storm Citadel", "reward": 300},
+]
 
 signal campaign_changed
 
@@ -15,6 +15,7 @@ var campaign_money: int = 150
 var captured_islands: Array[String] = []
 var selected_island_id: String = ""
 var last_event: String = ""
+var unlocked_islands: int = 1
 var upgrades: Dictionary = {
 	"damage": 0,
 	"armor": 0,
@@ -34,6 +35,7 @@ func reset_campaign() -> void:
 	campaign_money = 150
 	captured_islands.clear()
 	selected_island_id = ""
+	unlocked_islands = 1
 	last_event = ""
 	upgrades = {
 		"damage": 0,
@@ -52,18 +54,26 @@ func is_captured(island_id: String) -> bool:
 	return captured_islands.has(island_id)
 
 func get_island_reward(island_id: String) -> int:
-	return int(ISLAND_REWARDS.get(island_id, 150))
+	for island: Dictionary in ISLANDS:
+		if str(island["id"]) == island_id:
+			return int(island["reward"])
+	return 150
 
-func capture_island(island_id: String, reward: int) -> void:
-	if not captured_islands.has(island_id):
-		captured_islands.append(island_id)
-		campaign_money += reward
-		save_game()
-		campaign_changed.emit()
+func capture_island(island_id: String) -> void:
+	if captured_islands.has(island_id):
+		return
+	for i: int in ISLANDS.size():
+		if str(ISLANDS[i]["id"]) == island_id:
+			unlocked_islands = clampi(maxi(unlocked_islands, i + 2), 1, ISLANDS.size())
+			break
+	captured_islands.append(island_id)
+	campaign_money += get_island_reward(island_id)
+	save_game()
+	campaign_changed.emit()
 
 func try_counter_attack(chance: float) -> void:
 	last_event = ""
-	if captured_islands.is_empty() or captured_islands.size() >= 4:
+	if captured_islands.is_empty() or captured_islands.size() >= ISLANDS.size():
 		return
 	if randf() > chance:
 		return
@@ -147,6 +157,7 @@ func save_game() -> void:
 	var payload: Dictionary = {
 		"campaign_money": campaign_money,
 		"captured_islands": captured_islands,
+		"unlocked_islands": unlocked_islands,
 		"upgrades": upgrades,
 		"aces": aces,
 	}
@@ -174,6 +185,11 @@ func load_game() -> void:
 		for item: Variant in saved_islands as Array:
 			captured_islands.append(str(item))
 	
+	unlocked_islands = clampi(int(data.get("unlocked_islands", 1)), 1, ISLANDS.size())
+	for i: int in ISLANDS.size():
+		if captured_islands.has(str(ISLANDS[i]["id"])):
+			unlocked_islands = maxi(unlocked_islands, i + 2)
+	unlocked_islands = clampi(unlocked_islands, 1, ISLANDS.size())
 	var saved_upgrades: Variant = data.get("upgrades", {})
 	if saved_upgrades is Dictionary:
 		var u: Dictionary = saved_upgrades as Dictionary

@@ -111,6 +111,21 @@ func refill_ammo_and_repair(repair_amount: float) -> void:
 	if changed:
 		stats_changed.emit(self)
 
+func _fly_home() -> void:
+	var group_name: StringName = &"player_airfields" if team == GameManager.Team.PLAYER else &"enemy_airfields"
+	var nearest: Node2D = null
+	var nearest_dist: float = INF
+	for node: Node in get_tree().get_nodes_in_group(group_name):
+		var field: Node2D = node as Node2D
+		if field == null:
+			continue
+		var dist: float = global_position.distance_to(field.global_position)
+		if dist < nearest_dist:
+			nearest_dist = dist
+			nearest = field
+	if nearest != null:
+		set_path(PackedVector2Array([nearest.global_position]))
+
 func set_path(points: PackedVector2Array) -> void:
 	_waypoints.clear()
 	_chase_target = null
@@ -217,10 +232,17 @@ func _fire_at(target: Area2D) -> void:
 		dmg_mult = CampaignManager.get_damage_multiplier() * CampaignManager.get_ace_damage_mult(pilot_name)
 	shot.damage_vs_air = data.damage_vs_air * dmg_mult
 	shot.damage_vs_ground = data.damage_vs_ground * dmg_mult
+	
+	if data.kind == UnitData.UnitKind.BOMBER:
+		shot.splash_radius = 64
+		shot.max_lifetime = data.fire_range / maxf(data.projectile_speed, 1) + 0.15
+	
 	get_tree().current_scene.add_child(shot)
 	
 	ammo -= 1
 	_fire_cooldown = 1 / maxf(data.fire_rate, 0.1)
+	if ammo <= 0:
+		_fly_home()
 	stats_changed.emit(self)
 	AudioManager.play_shoot()
 
