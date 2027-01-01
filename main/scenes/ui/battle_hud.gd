@@ -33,7 +33,12 @@ const TITLE_SCENE: String = "res://scenes/ui/title_screen.tscn"
 @onready var pause_restart_button: Button = $PauseOverlay/Center/Box/RestartButton
 @onready var leave_button: Button = $PauseOverlay/Center/Box/LeaveButton
 
+@onready var boss_bar: VBoxContainer = $BossBar
+@onready var boss_name_label: Label = $BossBar/BossName
+@onready var boss_health: ProgressBar = $BossBar/BossHealth
+
 var _selected_plane: PlaneUnit = null
+var _boss: PlaneUnit = null
 
 const MAX_LOG_LINES: int = 5
 const LOG_LIFETIME: float = 4.5
@@ -62,11 +67,16 @@ func _ready() -> void:
 	if path_controller != null:
 		path_controller.plane_selected.connect(_on_plane_selected)
 	
+	var region_director: RegionDirector = get_parent().get_node_or_null("RegionDirector") as RegionDirector
+	if region_director != null:
+		region_director.boss_spawned.connect(_on_boss_spawned)
+	
 	_on_money_changed(GameManager.money)
 	_on_pause_changed(get_tree().paused)
 	plane_panel.visible = false
 	end_overlay.visible = false
 	pause_overlay.visible = false
+	boss_bar.visible = false
 	get_tree().node_added.connect(_on_node_added)
 	_watch_existing_units()
 
@@ -87,6 +97,22 @@ func _process(_delta: float) -> void:
 	var seconds: int = remaining_seconds % 60
 	time_label.text = "%02d:%02d" % [minutes, seconds]
 	time_label.modulate = Color("#e63946") if remaining_seconds <= 30 else Color.WHITE
+	
+	if _boss != null:
+		if is_instance_valid(_boss):
+			boss_health.value = clampf(_boss.hp / maxf(_boss.max_hp, 1), 0, 1)
+		else:
+			_boss = null
+			boss_bar.visible = false
+
+func _on_boss_spawned(boss: PlaneUnit) -> void:
+	if boss == null or boss.data == null:
+		return
+	_boss = boss
+	boss_name_label.text = boss.data.display_name
+	boss_health.value = 1
+	boss_bar.visible = true
+	_log_event("%s incoming!" % boss.data.display_name, LOG_BAD)
 
 func _on_money_changed(new_amount: int) -> void:
 	money_label.text = "$ %d" % new_amount
@@ -219,6 +245,9 @@ func _watch_unit(node: Node) -> void:
 			ground.destroyed.connect(_on_unit_destroyed)
 
 func _on_unit_destroyed(unit: Area2D) -> void:
+	if unit == _boss:
+		_boss = null
+		boss_bar.visible = false
 	var is_player: bool = unit.get_team() == GameManager.Team.PLAYER
 	var data: UnitData = unit.get("data") as UnitData
 	var bounty: int = data.bounty if data != null else 0
@@ -267,14 +296,20 @@ func _on_battle_ended(player_won: bool) -> void:
 	AudioManager.play_battle_end(player_won)
 	pause_overlay.visible = false
 	menu_button.visible = false
+	boss_bar.visible = false
 	if not CampaignManager.selected_island_id.is_empty():
 		var island_text: String = "Island Secured" if player_won else "Island holds"
 		_log_event(island_text, LOG_GOOD if player_won else LOG_BAD)
 
 	if player_won and not CampaignManager.selected_island_id.is_empty():
-		CampaignManager.capture_island(CampaignManager.selected_island_id)
-		CampaignManager.try_counter_attack(0.35)
-
+		var island_id: String = CampaignManager.selected_island_id
+		var was_captured: bool = CampaignManager.is_captured(island_id)
+		CampaignManager.capture_island(island_id)
+		if not was_captured:
+			CampaignManager.try_counter_attack(0.35, island_id)
+		if CampaignManager.is_campaign_complete():
+			result_label.text = "CAMPAIGN COMPLETE"
+			_log_event("All islands secured!", LOG_GOOD)
 	elif not player_won and not CampaignManager.selected_island_id.is_empty():
 		CampaignManager.try_counter_attack(1)
 

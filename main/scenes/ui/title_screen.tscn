@@ -44,7 +44,7 @@ theme_override_font_sizes/font_size = 64
 
 [node name="SubtitleLabel" type="Label" parent="Center/Box"]
 layout_mode = 2
-text = "Drag planes to fly. Release on enemies to chase. Space to pause."
+text = "Drag planes to fly. Release on enemies to chase. Shift-drag queues waypoints. Space pauses, Esc opens menu."
 horizontal_alignment = 1
 theme_override_colors/font_color = Color(0.290196, 0.305882, 0.411765, 1)
 

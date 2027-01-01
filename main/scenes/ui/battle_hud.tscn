@@ -1,6 +1,12 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scenes/ui/battle_hud.gd" id="1"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_boss_bg"]
+bg_color = Color(0.184314, 0.2, 0.258824, 0.501961)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_boss_fill"]
+bg_color = Color(0.901961, 0.223529, 0.27451, 1)
+
 
 [node name="BattleHUD" type="CanvasLayer"]
 script = ExtResource("1")
@@ -177,3 +183,33 @@ text = "Restart Battle"
 [node name="LeaveButton" type="Button" parent="PauseOverlay/Center/Box"]
 layout_mode = 2
 text = "Leave Battle"
+
+[node name="BossBar" type="VBoxContainer" parent="."]
+visible = false
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -210.0
+offset_top = 52.0
+offset_right = 210.0
+offset_bottom = 96.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="BossName" type="Label" parent="BossBar"]
+layout_mode = 2
+text = "Giant Airship"
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(0.901961, 0.223529, 0.27451, 1)
+theme_override_font_sizes/font_size = 18
+
+[node name="BossHealth" type="ProgressBar" parent="BossBar"]
+custom_minimum_size = Vector2(420, 14)
+layout_mode = 2
+max_value = 1.0
+step = 0.005
+value = 1.0
+show_percentage = false
+theme_override_styles/background = SubResource("StyleBoxFlat_boss_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_boss_fill")

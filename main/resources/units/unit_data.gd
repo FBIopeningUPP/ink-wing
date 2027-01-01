@@ -8,6 +8,7 @@ enum UnitKind {FIGHTER, BOMBER, GUNSHIP, TURRET, TANK, FACTORY, AIRFIELD, HQ}
 @export var texture: Texture2D
 @export var cost: int = 50
 @export var bounty: int = 30 
+@export var is_boss: bool = false
 
 @export_group("Health")
 @export var max_hp: float = 100

@@ -17,6 +17,7 @@ const TITLE_SCENE: String = "res://scenes/ui/title_screen.tscn"
 @onready var speed_button: Button = $UpgradeBar/SpeedButton
 @onready var reset_button: Button = $ResetButton
 @onready var back_button: Button = $BackButton
+@onready var recruit_button: Button = $RecruitButton
 
 func _ready() -> void:
 	CampaignManager.campaign_changed.connect(_refresh_ui)
@@ -30,6 +31,7 @@ func _ready() -> void:
 	speed_button.pressed.connect(func() -> void: _buy_upgrade("speed"))
 	reset_button.pressed.connect(_on_reset_pressed)
 	back_button.pressed.connect(_on_back_pressed)
+	recruit_button.pressed.connect(_on_recruit_pressed)
 	
 	_refresh_ui()
 	queue_redraw()
@@ -69,7 +71,9 @@ func _refresh_ui() -> void:
 			island_button[i].modulate = Color(1, 1, 1, 0.45)
 			island_button[i].disabled = true
 	
-	if CampaignManager.last_event.is_empty():
+	if CampaignManager.is_campaign_complete():
+		progress_label.text = "Campaign complete - all islands secured!"
+	elif CampaignManager.last_event.is_empty():
 		progress_label.text = "Islands: %d / %d" % [captured_count, CampaignManager.ISLANDS.size()]
 	else:
 		progress_label.text = CampaignManager.last_event
@@ -81,16 +85,25 @@ func _refresh_ui() -> void:
 
 func _refresh_aces() -> void:
 	var roster: PackedStringArray = PackedStringArray()
+	var has_fallen_ace: bool = false
 	for ace: Dictionary in CampaignManager.aces:
 		var ace_name: String = str(ace.get("name", "?"))
 		if not bool(ace.get("alive", true)):
 			roster.append("%s - lost" % ace_name)
+			has_fallen_ace = true
 			continue
 		var level: int = int(ace.get("level", 1))
 		var kills: int = int(ace.get("kills", 0))
-		roster.append("%s Lv.%d kills" % [ace_name, level, kills])
+		roster.append("%s Lv.%d - %d kills" % [ace_name, level, kills])
 	aces_label.text = "Aces\n" + "  ".join(roster)
-
+	
+	if not has_fallen_ace:
+		recruit_button.text = "Aces Full"
+		recruit_button.disabled = true
+	else:
+		recruit_button.text = "Recruit Ace ($%d)" % CampaignManager.RECRUIT_COST
+		recruit_button.disabled = CampaignManager.campaign_money < CampaignManager.RECRUIT_COST
+	
 func _refresh_upgrade_button(button: Button, title: String, key: String) -> void:
 	var level: int = CampaignManager.get_upgrade_level(key)
 	if level >= 5:
@@ -116,6 +129,10 @@ func _launch_island(index: int) -> void:
 func _on_reset_pressed() -> void:
 	AudioManager.play_click()
 	CampaignManager.reset_campaign()
+
+func _on_recruit_pressed() -> void:
+	if CampaignManager.recruit_ace():
+		AudioManager.play_confirm()
 
 func _on_back_pressed() -> void:
 	AudioManager.play_click()

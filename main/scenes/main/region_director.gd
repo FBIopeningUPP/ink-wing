@@ -7,7 +7,9 @@ const BOSS_STEALTH: UnitData = preload("res://resources/units/boss_stealth.tres"
 const BOSS_BATTLESHIP: UnitData = preload("res://resources/units/boss_battleship.tres")
 const BOSS_FORTRESS: UnitData = preload("res://resources/units/boss_fortress.tres")
 
-@export var boss_spawn_delay: float = 18
+signal boss_spawned(boss: PlaneUnit)
+
+@export var boss_spawn_delay: float = 105
 
 var _boss_spawned: bool = false
 var _boss_timer: float = 18
@@ -16,6 +18,8 @@ var _active_region: Dictionary = {}
 func _ready() -> void:
 	_boss_timer = boss_spawn_delay
 	_active_region = _get_region_config(CampaignManager.selected_island_id)
+	# Skirmish has no region and no boss.
+	_boss_spawned = CampaignManager.selected_island_id.is_empty()
 	
 	var bg: ColorRect = get_parent().get_node_or_null("PaperBackground") as ColorRect
 	if bg != null:
@@ -46,6 +50,7 @@ func _spawn_boss() -> void:
 	boss.rotation = PI
 	boss.scale = Vector2.ONE * 1.45
 	get_tree().current_scene.add_child(boss)
+	boss_spawned.emit(boss)
 	AudioManager.play_explosion(true)
 
 func _get_region_config(island_id: String) -> Dictionary:

@@ -57,12 +57,13 @@ func _ready() -> void:
 		add_to_group("player_planes")
 		add_to_group("player_units")
 		health_fill.color = Color("#2a9d8f")
-		var taken: Array[String] = []
-		for n: Node in get_tree().get_nodes_in_group("player_planes"):
-			var p: PlaneUnit = n as PlaneUnit
-			if p != null and p != self and not p.pilot_name.is_empty():
-				taken.append(p.pilot_name)
-		pilot_name = CampaignManager.pick_free_ace(taken)
+		if not CampaignManager.selected_island_id.is_empty():
+			var taken: Array[String] = []
+			for n: Node in get_tree().get_nodes_in_group("player_planes"):
+				var p: PlaneUnit = n as PlaneUnit
+				if p != null and p != self and not p.pilot_name.is_empty():
+					taken.append(p.pilot_name)
+			pilot_name = CampaignManager.pick_free_ace(taken)
 	else:
 		add_to_group("enemy_planes")
 		add_to_group("enemy_units")
@@ -152,6 +153,20 @@ func set_path(points: PackedVector2Array) -> void:
 	_is_orbiting = false
 	_orbit_center = _waypoints[_waypoints.size() - 1]
 	_refresh_path_line()
+
+func queue_waypoint(point: Vector2) -> void:
+	if _waypoints.is_empty():
+		set_path(PackedVector2Array([point]))
+		return
+	_waypoints.append(point)
+	_orbit_center = point
+	_is_orbiting = false
+	_refresh_path_line()
+
+func get_last_waypoint() -> Vector2:
+	if _waypoints.is_empty():
+		return global_position
+	return _waypoints[_waypoints.size() - 1]
 
 func set_chase_target(target: Area2D) -> void:
 	if target == null or not is_instance_valid(target):

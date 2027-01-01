@@ -8,6 +8,8 @@ const ISLANDS: Array[Dictionary] = [
 	{"id": "iron_reef", "name": "Iron Reef", "reward": 200},
 	{"id": "storm_citadel", "name": "Storm Citadel", "reward": 300},
 ]
+const RECRUIT_COST: int = 80
+const RECRUIT_NAMES: Array[String] = ["June", "Bram", "Sora", "Vale", "Nell", "Enzo", "Fia", "Dax", "Wren"]
 
 signal campaign_changed
 
@@ -71,14 +73,19 @@ func capture_island(island_id: String) -> void:
 	save_game()
 	campaign_changed.emit()
 
-func try_counter_attack(chance: float) -> void:
+func try_counter_attack(chance: float, protected_id: String = "") -> void:
 	last_event = ""
-	if captured_islands.is_empty() or captured_islands.size() >= ISLANDS.size():
-		return
-	if randf() > chance:
+	if captured_islands.size() >= ISLANDS.size():
 		return
 	
-	var lost_id: String = captured_islands[randi() % captured_islands.size()]
+	var targets: Array[String] = []
+	for id: String in captured_islands:
+		if id != protected_id:
+			targets.append(id)
+	if targets.is_empty() or randf() > chance:
+		return
+	
+	var lost_id: String = targets[randi() % targets.size()]
 	captured_islands.erase(lost_id)
 	last_event = "Enemy retook %s!" % lost_id.replace("_", " ").capitalize()
 	save_game()
@@ -148,11 +155,51 @@ func lose_ace(pilot_name: String) -> void:
 	campaign_changed.emit()
 
 func get_ace_damage_mult(pilot_name: String) -> float:
+	if selected_island_id.is_empty():
+		return 1
 	var ace: Dictionary = get_ace(pilot_name)
 	if ace.is_empty():
 		return 1
 	return 1 + 0.1 * float(int(ace["level"]) - 1)
 
+func is_campaign_complete() -> bool:
+	for island: Dictionary in ISLANDS:
+		if not captured_islands.has(str(island["id"])):
+			return false
+	return true
+
+func can_recruit_ace() -> bool:
+	if campaign_money < RECRUIT_COST:
+		return false
+	for ace: Dictionary in aces:
+		if not bool(ace["alive"]):
+			return true
+	return false
+
+func recruit_ace() -> bool:
+	if not can_recruit_ace():
+		return false
+	var used_names: Array[String] = []
+	for ace: Dictionary in aces:
+		used_names.append(str(ace["name"]))
+	var new_name: String = ""
+	for candidate: String in RECRUIT_NAMES:
+		if not used_names.has(candidate):
+			new_name = candidate
+			break
+	if new_name.is_empty():
+		return false
+	for ace: Dictionary in aces:
+		if not bool(ace["alive"]):
+			ace["name"] = new_name
+			ace["level"] = 1
+			ace["kills"] = 0
+			ace["alive"] = true
+			break
+	campaign_money -= RECRUIT_COST
+	save_game()
+	campaign_changed.emit()
+	return true
 func save_game() -> void:
 	var payload: Dictionary = {
 		"campaign_money": campaign_money,

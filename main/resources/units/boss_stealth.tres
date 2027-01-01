@@ -1,7 +1,7 @@
-[gd_resource type="Resource" script_class="UnitData" load_steps=3 format=3]
+[gd_resource type="Resource" script_class="UnitData" format=3 uid="uid://cix83ax8yfafs"]
 
-[ext_resource type="Script" path="res://resources/units/unit_data.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/planes/Vector/unit_plane_k.svg" id="2"]
+[ext_resource type="Script" uid="uid://bflh8o5kaxlfl" path="res://resources/units/unit_data.gd" id="1"]
+[ext_resource type="Texture2D" uid="uid://cn4yao24yqypg" path="res://assets/planes/Vector/unit_plane_k.svg" id="2"]
 
 [resource]
 script = ExtResource("1")
@@ -10,6 +10,7 @@ kind = 1
 texture = ExtResource("2")
 cost = 0
 bounty = 220
+is_boss = true
 max_hp = 360.0
 speed = 120.0
 turn_speed = 3.2
