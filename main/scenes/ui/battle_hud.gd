@@ -24,8 +24,14 @@ const CAMPAIGN_SCENE: String = "res://scenes/ui/campaign_map.tscn"
 @onready var end_overlay: CenterContainer = $EndOverlay
 @onready var result_label: Label = $EndOverlay/Box/ResultLabel
 @onready var restart_button: Button = $EndOverlay/Box/RestartButton
-
+@onready var event_log: VBoxContainer = $EventLog
 var _selected_plane: PlaneUnit = null
+
+const MAX_LOG_LINES: int = 5
+const LOG_LIFETIME: float = 4.5
+const LOG_INK: Color = Color("#2f3342")
+const LOG_GOOD: Color = Color("#2a9d8f")
+const LOG_BAD: Color = Color("#e63946")
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -47,6 +53,8 @@ func _ready() -> void:
 	_on_pause_changed(get_tree().paused)
 	plane_panel.visible = false
 	end_overlay.visible = false
+	get_tree().node_added.connect(_on_node_added)
+	_watch_existing_units()
 
 func _exit_tree() -> void:
 	if GameManager.money_changed.is_connected(_on_money_changed):
@@ -55,6 +63,8 @@ func _exit_tree() -> void:
 		GameManager.pause_changed.disconnect(_on_pause_changed)
 	if GameManager.battle_ended.is_connected(_on_battle_ended):
 		GameManager.battle_ended.disconnect(_on_battle_ended)
+	if get_tree().node_added.is_connected(_on_node_added):
+		get_tree().node_added.disconnect(_on_node_added)
 	_disconnect_selected_plane()
 
 func _process(_delta: float) -> void:
@@ -109,6 +119,62 @@ func _disconnect_selected_plane() -> void:
 			_selected_plane.destroyed.disconnect(_on_selected_plane_destroyed)
 	_selected_plane = null
 
+func _log_event(text: String, color: Color = LOG_INK) -> void:
+	var line: Label = Label.new()
+	line.text = text
+	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	line.add_theme_color_override("font_color", color)
+	line.add_theme_font_size_override("font_size", 14)
+	line.modulate.a = 0.0
+	event_log.add_child(line)
+	while event_log.get_child_count() > MAX_LOG_LINES:
+		var oldest: Node = event_log.get_child(0)
+		event_log.remove_child(oldest)
+		oldest.queue_free()
+	
+	var tween: Tween = line.create_tween()
+	tween.tween_property(line, "modulate:a", 1.0, 0.18)
+	tween.tween_interval(LOG_LIFETIME)
+	tween.tween_property(line, "modulate:a", 0.0, 0.5)
+	tween.tween_callback(line.queue_free)
+
+func _watch_existing_units() -> void:
+	for group_name: StringName in [&"player_planes", &"enemy_planes", &"player_ground", &"enemy_ground"]:
+		for node: Node in get_tree().get_nodes_in_group(group_name):
+			_watch_unit(node)
+
+func _on_node_added(node: Node) -> void:
+	_watch_unit(node)
+
+func _watch_unit(node: Node) -> void:
+	if node is PlaneUnit:
+		var plane: PlaneUnit = node as PlaneUnit
+		if not plane.destroyed.is_connected(_on_unit_destroyed):
+			plane.destroyed.connect(_on_unit_destroyed)
+	elif node is GroundUnit:
+		var ground: GroundUnit = node as GroundUnit
+		if not ground.destroyed.is_connected(_on_unit_destroyed):
+			ground.destroyed.connect(_on_unit_destroyed)
+
+func _on_unit_destroyed(unit: Area2D) -> void:
+	var is_player: bool = unit.get_team() == GameManager.Team.PLAYER
+	var data: UnitData = unit.get("data") as UnitData
+	var bounty: int = data.bounty if data != null else 0
+	var unit_name: String = data.display_name if data != null else "Unit"
+	
+	if unit is PlaneUnit:
+		var plane: PlaneUnit = unit as PlaneUnit
+		if not plane.pilot_name.is_empty():
+			unit_name = "%s (%s)" % [unit_name, plane.pilot_name]
+		if is_player:
+			_log_event("%s lost" % unit_name, LOG_BAD)
+		else:
+			_log_event("%s down  +$%d" % [unit_name, bounty], LOG_GOOD)
+	elif is_player:
+		_log_event("%s destroyed" % unit_name, LOG_BAD)
+	else:
+		_log_event("%s destroyed  +$%d" % [unit_name, bounty], LOG_GOOD)
+	
 func _buy_plane(data: UnitData) -> void:
 	if not GameManager.battle_active:
 		return
@@ -127,6 +193,7 @@ func _buy_plane(data: UnitData) -> void:
 	plane.global_position = airfield.global_position + Vector2(36.0, -24.0)
 	plane.rotation = 0
 	get_tree().current_scene.add_child(plane)
+	_log_event("%s launched" % data.display_name)
 
 func _on_battle_ended(player_won: bool) -> void:
 	var result_text: String = "VICTORY" if player_won else "DEFEAT"
@@ -136,6 +203,9 @@ func _on_battle_ended(player_won: bool) -> void:
 	result_label.modulate = Color("#2a9d8f") if player_won else Color("#e63946")
 	end_overlay.visible = true
 	AudioManager.play_battle_end(player_won)
+	if not CampaignManager.selected_island_id.is_empty():
+		var island_text: String = "Island Secured" if player_won else "Island holds"
+		_log_event(island_text, LOG_GOOD if player_won else LOG_BAD)
 
 	if player_won and not CampaignManager.selected_island_id.is_empty():
 		CampaignManager.capture_island(CampaignManager.selected_island_id)

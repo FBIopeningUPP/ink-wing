@@ -8,6 +8,7 @@ signal plane_selected(plane: PlaneUnit)
 @onready var preview_line: Line2D = $PreviewLine
 
 var _active_plane: PlaneUnit = null
+var _selected_plane: PlaneUnit = null
 var _is_dragging: bool = false
 
 func _ready() -> void:
@@ -18,6 +19,8 @@ func _ready() -> void:
 	preview_line.clear_points()
 
 func _process(delta: float) -> void:
+	if _selected_plane != null and not is_instance_valid(_selected_plane):
+		_selected_plane = null
 	if _active_plane == null:
 		return
 	if not is_instance_valid(_active_plane):
@@ -49,11 +52,27 @@ func _unhandled_input(event: InputEvent) -> void:
 func _handle_press(mouse_pos: Vector2) -> void:
 	var plane: PlaneUnit = _find_player_plane_at(mouse_pos)
 	if plane == null:
+		_clear_selection(true)
 		return
-	
+	_select_plane(plane)
 	_active_plane = plane
 	_is_dragging = false
 	preview_line.clear_points()
+
+func _select_plane(plane: PlaneUnit) -> void:
+	if _selected_plane == plane:
+		return
+	_clear_selection()
+	_selected_plane = plane
+	plane.set_selected(true)
+	plane_selected.emit(plane)
+
+func _clear_selection(notify: bool = false) -> void:
+	if _selected_plane != null and is_instance_valid(_selected_plane):
+		_selected_plane.set_selected(false)
+	_selected_plane = null
+	if notify:
+		plane_selected.emit(null)
 
 func _handle_drag(mouse_pos: Vector2) -> void:
 	if not is_instance_valid(_active_plane):
@@ -77,7 +96,6 @@ func _handle_release(mouse_pos: Vector2) -> void:
 		return
 	
 	if not was_dragging:
-		plane_selected.emit(plane)
 		return
 	
 	var enemy: Area2D = _find_enemy_unit_at(mouse_pos)

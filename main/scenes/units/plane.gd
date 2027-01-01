@@ -26,6 +26,7 @@ var speed: float = 130
 var turn_speed: float = 4.5
 var orbit_radius: float = 48
 var pilot_name: String = ""
+var selected: bool = false
 var _waypoints: Array[Vector2] = []
 var _orbit_center: Vector2 = Vector2.ZERO
 var _is_orbiting: bool = true
@@ -80,6 +81,18 @@ func _physics_process(delta: float) -> void:
 	_update_hit_flash(delta)
 	_update_damage_smoke(delta)
 
+func set_selected(value: bool) -> void:
+	if selected == value:
+		return
+	selected = value
+	queue_redraw()
+
+func _draw() -> void:
+	if not selected:
+		return
+	draw_arc(Vector2.ZERO, 31, 0, TAU, 36, Color("#2a9dbf", 0.25), 6, true)
+	draw_arc(Vector2.ZERO, 31, 0, TAU, 36, Color("#2a9dbf"), 2, true)
+	
 func get_team() -> GameManager.Team:
 	return team
 
@@ -234,7 +247,7 @@ func _fire_at(target: Area2D) -> void:
 	shot.damage_vs_ground = data.damage_vs_ground * dmg_mult
 	
 	if data.kind == UnitData.UnitKind.BOMBER:
-		shot.splash_radius = 64
+		shot.splash_radius = 64.0
 		shot.max_lifetime = data.fire_range / maxf(data.projectile_speed, 1) + 0.15
 	
 	get_tree().current_scene.add_child(shot)
