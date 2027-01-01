@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="UnitData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://resources/units/unit_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/planes/Vector/unit_ship.svg" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Iron Battleship"
+kind = 2
+texture = ExtResource("2")
+cost = 0
+bounty = 260
+max_hp = 620.0
+speed = 38.0
+turn_speed = 0.9
+orbit_radius = 100.0
+max_ammo = 999
+damage_vs_air = 18.0
+damage_vs_ground = 24.0
+fire_range = 290.0
+fire_rate = 1.4
+fire_cone_degrees = 180.0
+projectile_speed = 450.0

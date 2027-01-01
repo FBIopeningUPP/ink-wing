@@ -13,6 +13,8 @@
 [ext_resource type="Script" uid="uid://dpm1h6rob515k" path="res://scenes/main/enemy_ai.gd" id="11"]
 [ext_resource type="PackedScene" path="res://scenes/ui/battle_hud.tscn" id="12"]
 [ext_resource type="Script" uid="uid://bprh04u6aivba" path="res://scenes/main/paper_background.gd" id="13"]
+[ext_resource type="Script" path="res://scenes/main/region_director.gd" id="14"]
+[ext_resource type="Script" path="res://scenes/main/weather_layer.gd" id="15"]
 
 [node name="Main" type="Node2D" unique_id=252687059]
 script = ExtResource("3")
@@ -70,4 +72,11 @@ data = ExtResource("9")
 [node name="EnemyAI" type="Node" parent="." unique_id=1324294915]
 script = ExtResource("11")
 
+[node name="WeatherLayer" type="Node2D" parent="."]
+z_index = 10
+script = ExtResource("15")
+
 [node name="BattleHUD" parent="." unique_id=1170993414 instance=ExtResource("12")]
+
+[node name="RegionDirector" type="Node" parent="."]
+script = ExtResource("14")

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="UnitData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://resources/units/unit_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/planes/Vector/unit_plane_k.svg" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Stealth Bomber"
+kind = 1
+texture = ExtResource("2")
+cost = 0
+bounty = 220
+max_hp = 360.0
+speed = 120.0
+turn_speed = 3.2
+orbit_radius = 75.0
+max_ammo = 999
+damage_vs_air = 10.0
+damage_vs_ground = 40.0
+fire_range = 190.0
+fire_rate = 1.0
+fire_cone_degrees = 45.0
+projectile_speed = 360.0

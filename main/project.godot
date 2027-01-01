@@ -33,9 +33,8 @@ enabled=PackedStringArray("res://addons/godot_super-wakatime/plugin.cfg")
 
 [gui]
 
-theme/custom_font="res://assets/fonts/Kenney Future Narrow.ttf"
-
 common/auto_focus_strategy=1
+theme/custom_font="res://assets/fonts/Kenney Future Narrow.ttf"
 
 [input]
 

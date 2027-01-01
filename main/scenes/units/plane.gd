@@ -25,7 +25,7 @@ var max_ammo: int = 20
 var speed: float = 130
 var turn_speed: float = 4.5
 var orbit_radius: float = 48
-
+var pilot_name: String = ""
 var _waypoints: Array[Vector2] = []
 var _orbit_center: Vector2 = Vector2.ZERO
 var _is_orbiting: bool = true
@@ -56,6 +56,12 @@ func _ready() -> void:
 		add_to_group("player_planes")
 		add_to_group("player_units")
 		health_fill.color = Color("#2a9d8f")
+		var taken: Array[String] = []
+		for n: Node in get_tree().get_nodes_in_group("player_planes"):
+			var p: PlaneUnit = n as PlaneUnit
+			if p != null and p != self and not p.pilot_name.is_empty():
+				taken.append(p.pilot_name)
+		pilot_name = CampaignManager.pick_free_ace(taken)
 	else:
 		add_to_group("enemy_planes")
 		add_to_group("enemy_units")
@@ -149,6 +155,10 @@ func _apply_data() -> void:
 	speed = data.speed
 	turn_speed = data.turn_speed
 	orbit_radius = data.orbit_radius
+	if team == GameManager.Team.PLAYER:
+		max_hp *= CampaignManager.get_hp_multiplier()
+		hp = max_hp
+		speed *= CampaignManager.get_speed_multiplier()
 	if data.texture != null:
 		sprite.texture = data.texture
 		shadow.texture = data.texture
@@ -201,8 +211,11 @@ func _fire_at(target: Area2D) -> void:
 	shot.rotation = (target.global_position - global_position).angle()
 	shot.team = team
 	shot.speed = data.projectile_speed
-	shot.damage_vs_air = data.damage_vs_air
-	shot.damage_vs_ground = data.damage_vs_ground
+	var dmg_mult: float = 1
+	if team == GameManager.Team.PLAYER:
+		dmg_mult = CampaignManager.get_damage_multiplier() * CampaignManager.get_ace_damage_mult(pilot_name)
+	shot.damage_vs_air = data.damage_vs_air * dmg_mult
+	shot.damage_vs_ground = data.damage_vs_ground * dmg_mult
 	get_tree().current_scene.add_child(shot)
 	
 	ammo -= 1

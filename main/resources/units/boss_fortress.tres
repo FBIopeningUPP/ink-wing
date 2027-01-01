@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="UnitData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://resources/units/unit_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/planes/Vector/unit_airship_b.svg" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Flying Fortress"
+kind = 2
+texture = ExtResource("2")
+cost = 0
+bounty = 350
+max_hp = 850.0
+speed = 46.0
+turn_speed = 1.1
+orbit_radius = 110.0
+max_ammo = 999
+damage_vs_air = 22.0
+damage_vs_ground = 28.0
+fire_range = 310.0
+fire_rate = 2.0
+fire_cone_degrees = 180.0
+projectile_speed = 480.0

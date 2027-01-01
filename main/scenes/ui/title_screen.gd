@@ -1,6 +1,6 @@
 extends Control
 
-const BATTLE_SCENE: String = "res://scenes/main/main.tscn"
+const BATTLE_SCENE: String = "res://scenes/ui/campaign_map.tscn"
 
 @onready var play_button: Button = $Center/Box/PlayButton
 

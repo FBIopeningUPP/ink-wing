@@ -86,6 +86,10 @@ func _on_selected_plane_stats_changed(plane: PlaneUnit) -> void:
 	if plane != _selected_plane or not is_instance_valid(plane):
 		return
 	var title: String = plane.data.display_name if plane.data != null else "Plane"
+	if not plane.pilot_name.is_empty():
+		var ace: Dictionary = CampaignManager.get_ace(plane.pilot_name)
+		var lvl: int = int(ace.get("level",1))
+		title = "%s - %s Lv.%d" % [title, plane.pilot_name, lvl]
 	plane_name_label.text = title
 	plane_hp_label.text = "HP: %d / %d" % [int(ceilf(plane.hp)), int(plane.max_hp)]
 	plane_ammo_label.text = "Ammo: %d / %d" % [plane.ammo, plane.max_ammo]
@@ -126,7 +130,9 @@ func _on_battle_ended(player_won: bool) -> void:
 	result_label.modulate = Color("#2a9d8f") if player_won else Color("#e63946")
 	end_overlay.visible = true
 	AudioManager.play_battle_end(player_won)
-
+	if player_won and not CampaignManager.selected_island_id.is_empty():
+		CampaignManager.capture_island(CampaignManager.selected_island_id, 150)
+		
 func _on_restart_pressed() -> void:
 	get_tree().paused = false
-	get_tree().reload_current_scene()
+	get_tree().change_scene_to_file("res://scenes/ui/campaign_map.tscn")
