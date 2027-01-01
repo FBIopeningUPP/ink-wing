@@ -5,6 +5,8 @@ const PLANE_SCENE: PackedScene = preload("res://scenes/units/plane.tscn")
 const FIGHTER_DATA: UnitData = preload("res://resources/units/fighter.tres")
 const BOMBER_DATA: UnitData = preload("res://resources/units/bomber.tres")
 const GUNSHIP_DATA: UnitData = preload("res://resources/units/gunship.tres")
+const BATTLE_SCENE: String = "res://scenes/main/main.tscn"
+const CAMPAIGN_SCENE: String = "res://scenes/ui/campaign_map.tscn"
 
 @onready var money_label: Label = $TopBar/MoneyLabel
 @onready var time_label: Label = $TopBar/TimeLabel
@@ -56,10 +58,11 @@ func _exit_tree() -> void:
 	_disconnect_selected_plane()
 
 func _process(delta: float) -> void:
-	var total_seconds: int = int(GameManager.battle_time)
-	var minutes: int = total_seconds / 60
-	var seconds: int = total_seconds % 60
+	var remaining_seconds: int = max(0, int(ceilf(GameManager.BATTLE_DURATION - GameManager.battle_time)))
+	var minutes: int = remaining_seconds / 60
+	var seconds: int = remaining_seconds % 60
 	time_label.text = "%02d:%02d" % [minutes, seconds]
+	time_label.modulate = Color("#e63496")
 
 func _on_money_changed(new_amount: int) -> void:
 	money_label.text = "$ %d" % new_amount
@@ -126,13 +129,21 @@ func _buy_plane(data: UnitData) -> void:
 	get_tree().current_scene.add_child(plane)
 
 func _on_battle_ended(player_won: bool) -> void:
-	result_label.text = "VICTORY" if player_won else "DEFEAT"
+	var result_text: String = "VICTORY" if player_won else "DEFEAT"
+	if GameManager.battle_time >= GameManager.BATTLE_DURATION:
+		result_text = "TIME UP - %s" % result_text
+	result_label.text = result_text
 	result_label.modulate = Color("#2a9d8f") if player_won else Color("#e63946")
 	end_overlay.visible = true
 	AudioManager.play_battle_end(player_won)
 	if player_won and not CampaignManager.selected_island_id.is_empty():
-		CampaignManager.capture_island(CampaignManager.selected_island_id, 150)
-		
+		var reward: int = CampaignManager.get_island_reward(CampaignManager.selected_island_id)
+		CampaignManager.capture_island(CampaignManager.selected_island_id, reward)
+		CampaignManager.try_counter_attack(0.35)
+	elif not player_won and not CampaignManager.selected_island_id.is_empty():
+		CampaignManager.try_counter_attack(1)
+
 func _on_restart_pressed() -> void:
 	get_tree().paused = false
-	get_tree().change_scene_to_file("res://scenes/ui/campaign_map.tscn")
+	var target_scene: String = BATTLE_SCENE if CampaignManager.selected_island_id.is_empty() else CAMPAIGN_SCENE
+	get_tree().change_scene_to_file(target_scene)

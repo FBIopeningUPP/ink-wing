@@ -26,7 +26,7 @@ func _ready() -> void:
 	CampaignManager.campaign_changed.connect(_refresh_ui)
 	
 	for i: int in island_button.size():
-		var idx: int = 1
+		var idx: int = i
 		island_button[i].pressed.connect(func() -> void: _launch_island(idx))
 	
 	damage_button.pressed.connect(func() -> void: _buy_upgrade("damage"))
@@ -65,7 +65,11 @@ func _refresh_ui() -> void:
 			island_button[i].text = label
 			island_button[i].modulate = Color.WHITE
 	
-	progress_label.text = "Islands: %d / %d" % [captured_count, ISLANDS.size()]
+	if CampaignManager.last_event.is_empty():
+		progress_label.text = "Islands: %d / %d" % [captured_count, ISLANDS.size()]
+	else:
+		progress_label.text = CampaignManager.last_event
+		
 	_refresh_upgrade_button(damage_button, "Damage", "damage")
 	_refresh_upgrade_button(armor_button, "Armor", "armor")
 	_refresh_upgrade_button(speed_button, "Speed", "speed")

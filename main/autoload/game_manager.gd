@@ -1,7 +1,7 @@
 extends Node
 
 enum Team {PLAYER, ENEMY}
-
+const BATTLE_DURATION: float = 240
 signal money_changed(new_amount: int)
 signal pause_changed(paused: bool)
 signal battle_ended(player_won: bool)
@@ -18,8 +18,11 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
 func _process(delta: float) -> void:
-	if battle_active and not get_tree().paused:
-		battle_time += delta
+	if not battle_active or get_tree().paused:
+		return
+	battle_time += delta
+	if battle_time >= BATTLE_DURATION:
+		_finish_by_timeout()
 	
 func _unhandled_input(event: InputEvent) -> void:
 	if battle_active and event.is_action_pressed("toggle_pause"):
@@ -50,9 +53,23 @@ func spend_money(amount: int) -> bool:
 	money -= amount
 	return true
 
+func _finish_by_timeout() -> void:
+	var player_ratio: float = _get_hq_health_ratio(&"player_hq")
+	var enemy_ratio: float = _get_hq_health_ratio(&"enemy_hq")
+	end_battle(player_ratio > enemy_ratio)
+
+func _get_hq_health_ratio(group_name: StringName) -> float:
+	var hqs: Array[Node] = get_tree().get_nodes_in_group(group_name)
+	if hqs.is_empty():
+		return -1.0
+	var hq: GroundUnit = hqs[0] as GroundUnit
+	if hq == null:
+		return -1
+	return clampf(hq.hp / maxf(hq.max_hp, 1.0), 0.0, 1.0)
+
 func end_battle(player_won: bool) -> void:
 	if not battle_active:
 		return
 	battle_active = false
-	set_paused(false)
+	get_tree().paused = true
 	battle_ended.emit(player_won)

@@ -129,7 +129,7 @@ func set_chase_target(target: Area2D) -> void:
 	if target == null or not is_instance_valid(target):
 		clear_path()
 		return
-		_waypoints.clear()
+	_waypoints.clear()
 	_chase_target = target
 	_is_orbiting = false
 	_orbit_center = target.global_position
@@ -210,6 +210,7 @@ func _fire_at(target: Area2D) -> void:
 	shot.global_position = global_position + Vector2.from_angle(rotation) * 20
 	shot.rotation = (target.global_position - global_position).angle()
 	shot.team = team
+	shot.owner_pilot = pilot_name
 	shot.speed = data.projectile_speed
 	var dmg_mult: float = 1
 	if team == GameManager.Team.PLAYER:
@@ -226,6 +227,8 @@ func _fire_at(target: Area2D) -> void:
 func _die() -> void:
 	if team == GameManager.Team.ENEMY and data != null:
 		GameManager.add_money(data.bounty)
+	elif not pilot_name.is_empty():
+		CampaignManager.lose_ace(pilot_name)
 	destroyed.emit(self)
 	var boom: Explosion = EXPLOSION_SCENE.instantiate() as Explosion
 	boom.global_position = global_position

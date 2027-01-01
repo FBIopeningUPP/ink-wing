@@ -2,11 +2,19 @@ extends Node
 
 const SAVE_PATH: String = "user://ink-wing.json"
 
+const ISLAND_REWARDS: Dictionary = {
+	"coral_atoll": 120,
+	"mist_bay": 160,
+	"iron_reef": 200,
+	"storm_citadel": 300,
+}
+
 signal campaign_changed
 
 var campaign_money: int = 150
 var captured_islands: Array[String] = []
 var selected_island_id: String = ""
+var last_event: String = ""
 var upgrades: Dictionary = {
 	"damage": 0,
 	"armor": 0,
@@ -26,6 +34,7 @@ func reset_campaign() -> void:
 	campaign_money = 150
 	captured_islands.clear()
 	selected_island_id = ""
+	last_event = ""
 	upgrades = {
 		"damage": 0,
 		"armor": 0,
@@ -42,12 +51,28 @@ func reset_campaign() -> void:
 func is_captured(island_id: String) -> bool:
 	return captured_islands.has(island_id)
 
+func get_island_reward(island_id: String) -> int:
+	return int(ISLAND_REWARDS.get(island_id, 150))
+
 func capture_island(island_id: String, reward: int) -> void:
 	if not captured_islands.has(island_id):
 		captured_islands.append(island_id)
 		campaign_money += reward
 		save_game()
 		campaign_changed.emit()
+
+func try_counter_attack(chance: float) -> void:
+	last_event = ""
+	if captured_islands.is_empty() or captured_islands.size() >= 4:
+		return
+	if randf() > chance:
+		return
+	
+	var lost_id: String = captured_islands[randi() % captured_islands.size()]
+	captured_islands.erase(lost_id)
+	last_event = "Enemy retook %s!" % lost_id.replace("_", " ").capitalize()
+	save_game()
+	campaign_changed.emit()
 
 func get_upgrade_level(key: String) -> int:
 	return int(upgrades.get(key, 0))
@@ -91,6 +116,8 @@ func pick_free_ace(taken: Array[String]) -> String:
 	return ""
 	
 func add_ace_kill(pilot_name: String) -> void:
+	if selected_island_id.is_empty():
+		return
 	var ace: Dictionary = get_ace(pilot_name)
 	if ace.is_empty() or not bool(ace["alive"]):
 		return
@@ -101,6 +128,8 @@ func add_ace_kill(pilot_name: String) -> void:
 	campaign_changed.emit()
 
 func lose_ace(pilot_name: String) -> void:
+	if selected_island_id.is_empty():
+		return
 	var ace: Dictionary = get_ace(pilot_name)
 	if ace.is_empty() or not bool(ace["alive"]):
 		return

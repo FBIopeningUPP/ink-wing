@@ -6,7 +6,7 @@ var speed: float = 520
 var damage_vs_air: float = 10
 var damage_vs_ground: float = 10
 var max_lifetime: float = 2
-
+var owner_pilot: String = ""
 var _life: float = 0
 
 func _ready() -> void:
@@ -32,5 +32,8 @@ func _on_area_entered(area: Area2D) -> void:
 	if dmg <= 0:
 		return
 	
+	var was_alive: bool = area.get("hp") != null and float(area.get("hp")) > 0
 	area.take_damage(dmg)
+	if was_alive and float(area.get("hp")) <= 0 and not owner_pilot.is_empty():
+		CampaignManager.add_ace_kill(owner_pilot)
 	queue_free()

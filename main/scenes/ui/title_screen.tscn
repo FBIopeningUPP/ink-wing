@@ -53,3 +53,9 @@ custom_minimum_size = Vector2(180, 48)
 layout_mode = 2
 size_flags_horizontal = 4
 text = "PLAY"
+
+[node name="SkirmishButton" type="Button" parent="Center/Box"]
+custom_minimum_size = Vector2(180, 48)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "SKIRMISH"

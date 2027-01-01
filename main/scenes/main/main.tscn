@@ -33,6 +33,10 @@ data = ExtResource("10")
 [node name="Airfield" parent="." unique_id=284624624 instance=ExtResource("4")]
 position = Vector2(140, 560)
 
+[node name="EnemyAirfield" parent="." instance=ExtResource("4")]
+position = Vector2(1040, 560)
+team = 1
+
 [node name="PathController" type="Node2D" parent="." unique_id=1352209295]
 script = ExtResource("2")
 

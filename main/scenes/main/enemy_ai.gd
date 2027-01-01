@@ -62,7 +62,10 @@ func _update_orders() -> void:
 			continue
 		
 		if plane.ammo <= 0:
-			if enemy_hq != null:
+			var enemy_airfield: Area2D = _get_first_in_group(&"enemy_airfields")
+			if enemy_airfield != null:
+				plane.set_path(PackedVector2Array([enemy_airfield.global_position]))
+			elif enemy_hq != null:
 				plane.set_path(PackedVector2Array([enemy_hq.global_position]))
 			continue
 		
