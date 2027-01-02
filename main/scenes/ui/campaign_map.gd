@@ -19,6 +19,8 @@ const TITLE_SCENE: String = "res://scenes/ui/title_screen.tscn"
 @onready var back_button: Button = $BackButton
 @onready var recruit_button: Button = $RecruitButton
 
+var _reset_armed: bool = false
+
 func _ready() -> void:
 	CampaignManager.campaign_changed.connect(_refresh_ui)
 	
@@ -127,8 +129,22 @@ func _launch_island(index: int) -> void:
 	get_tree().change_scene_to_file(BATTLE_SCENE)
 
 func _on_reset_pressed() -> void:
+	if not _reset_armed:
+		_reset_armed = true
+		reset_button.text = "Confirm?"
+		AudioManager.play_click()
+		get_tree().create_timer(3.0).timeout.connect(_disarm_reset)
+		return
 	AudioManager.play_click()
+	_reset_armed = false
+	reset_button.text = "Reset"
 	CampaignManager.reset_campaign()
+
+func _disarm_reset() -> void:
+	if not is_inside_tree():
+		return
+	_reset_armed = false
+	reset_button.text = "Reset"
 
 func _on_recruit_pressed() -> void:
 	if CampaignManager.recruit_ace():

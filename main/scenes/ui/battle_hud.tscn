@@ -1,6 +1,12 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scenes/ui/battle_hud.gd" id="1"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ally_fill"]
+bg_color = Color(0.164706, 0.615686, 0.560784, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_enemy_fill"]
+bg_color = Color(0.901961, 0.223529, 0.27451, 1)
+
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_boss_bg"]
 bg_color = Color(0.184314, 0.2, 0.258824, 0.501961)
 
@@ -121,6 +127,13 @@ horizontal_alignment = 1
 theme_override_colors/font_color = Color(0.168627, 0.176471, 0.258824, 1)
 theme_override_font_sizes/font_size = 42
 
+[node name="SummaryLabel" type="Label" parent="EndOverlay/Box"]
+layout_mode = 2
+text = "Kills: 0 Losses: 0 Bounty: +$0"
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(0.168627, 0.176471, 0.258824, 1)
+theme_override_font_sizes/font_size = 18
+
 [node name="RestartButton" type="Button" parent="EndOverlay/Box"]
 layout_mode = 2
 text = "Play Again"
@@ -213,3 +226,46 @@ value = 1.0
 show_percentage = false
 theme_override_styles/background = SubResource("StyleBoxFlat_boss_bg")
 theme_override_styles/fill = SubResource("StyleBoxFlat_boss_fill")
+
+[node name="HQBar" type="HBoxContainer" parent="."]
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -250.0
+offset_top = 10.0
+offset_right = 250.0
+offset_bottom = 38.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="AllyLabel" type="Label" parent="HQBar"]
+layout_mode = 2
+text = "Allied HQ"
+theme_override_colors/font_color = Color(0.164706, 0.615686, 0.560784, 1)
+theme_override_font_sizes/font_size = 15
+
+[node name="AllyHealth" type="ProgressBar" parent="HQBar"]
+custom_minimum_size = Vector2(130, 18)
+layout_mode = 2
+max_value = 1.0
+step = 0.005
+value = 1.0
+show_percentage = false
+theme_override_styles/background = SubResource("StyleBoxFlat_boss_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_ally_fill")
+
+[node name="EnemyLabel" type="Label" parent="HQBar"]
+layout_mode = 2
+text = "Enemy HQ"
+theme_override_colors/font_color = Color(0.901961, 0.223529, 0.27451, 1)
+theme_override_font_sizes/font_size = 15
+
+[node name="EnemyHealth" type="ProgressBar" parent="HQBar"]
+custom_minimum_size = Vector2(130, 18)
+layout_mode = 2
+max_value = 1.0
+step = 0.005
+value = 1.0
+show_percentage = false
+theme_override_styles/background = SubResource("StyleBoxFlat_boss_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_enemy_fill")

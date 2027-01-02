@@ -93,6 +93,12 @@ func _draw() -> void:
 		return
 	draw_arc(Vector2.ZERO, 31.0, 0.0, TAU, 36, Color("#2a9d8f", 0.25), 6.0, true)
 	draw_arc(Vector2.ZERO, 31.0, 0.0, TAU, 36, Color("#2a9d8f"), 2.0, true)
+	if data == null:
+		return
+	var cone: float = deg_to_rad(data.fire_cone_degrees)
+	draw_line(Vector2.ZERO, Vector2.from_angle(-cone) * data.fire_range, Color("#2a9d8f", 0.22), 1.5)
+	draw_line(Vector2.ZERO, Vector2.from_angle(cone) * data.fire_range, Color("#2a9d8f", 0.22), 1.5)
+	draw_arc(Vector2.ZERO, data.fire_range, -cone, cone, 28, Color("2a9d8f", 0.35), 1.5, true)
 	
 func get_team() -> GameManager.Team:
 	return team

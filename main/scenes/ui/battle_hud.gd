@@ -37,8 +37,16 @@ const TITLE_SCENE: String = "res://scenes/ui/title_screen.tscn"
 @onready var boss_name_label: Label = $BossBar/BossName
 @onready var boss_health: ProgressBar = $BossBar/BossHealth
 
+@onready var ally_hq_health: ProgressBar = $HQBar/AllyHealth
+@onready var enemy_hq_health: ProgressBar = $HQBar/EnemyHealth
+
+@onready var summary_label: Label = $EndOverlay/Box/SummaryLabel
+
 var _selected_plane: PlaneUnit = null
 var _boss: PlaneUnit = null
+var _kills: int = 0
+var _losses: int = 0
+var _earned: int = 0
 
 const MAX_LOG_LINES: int = 5
 const LOG_LIFETIME: float = 4.5
@@ -59,6 +67,9 @@ func _ready() -> void:
 	restart_button.pressed.connect(_on_restart_pressed)
 	
 	menu_button.pressed.connect(_on_menu_pressed)
+	# Mouse-first buttons: never keep keyboard focus, or Space would buy again while pausing.
+	for button: Button in [buy_fighter_button, buy_bomber_button, buy_gunship_button, menu_button]:
+		button.focus_mode = Control.FOCUS_NONE
 	resume_button.pressed.connect(_on_resume_pressed)
 	pause_restart_button.pressed.connect(_on_pause_restart_pressed)
 	leave_button.pressed.connect(_on_leave_pressed)
@@ -79,6 +90,10 @@ func _ready() -> void:
 	boss_bar.visible = false
 	get_tree().node_added.connect(_on_node_added)
 	_watch_existing_units()
+	if CampaignManager.selected_island_id.is_empty():
+		_log_event("Skirmish - destroy the enemy HQ")
+	else:
+		_log_event("Destroy the enemy HQ to take the island")
 
 func _exit_tree() -> void:
 	if GameManager.money_changed.is_connected(_on_money_changed):
@@ -104,6 +119,17 @@ func _process(_delta: float) -> void:
 		else:
 			_boss = null
 			boss_bar.visible = false
+	ally_hq_health.value = _get_hq_ratio(&"player_hq")
+	enemy_hq_health.value = _get_hq_ratio(&"enemy_hq")
+
+func _get_hq_ratio(group_name: StringName) -> float:
+	var hqs: Array[Node] = get_tree().get_nodes_in_group(group_name)
+	if hqs.is_empty():
+		return 0
+	var hq: GroundUnit = hqs[0] as GroundUnit
+	if hq == null:
+		return 0
+	return clampf(hq.hp / maxf(hq.max_hp, 1), 0, 1)
 
 func _on_boss_spawned(boss: PlaneUnit) -> void:
 	if boss == null or boss.data == null:
@@ -194,6 +220,8 @@ func _on_selected_plane_stats_changed(plane: PlaneUnit) -> void:
 	plane_name_label.text = title
 	plane_hp_label.text = "HP: %d / %d" % [int(ceilf(plane.hp)), int(plane.max_hp)]
 	plane_ammo_label.text = "Ammo: %d / %d" % [plane.ammo, plane.max_ammo]
+	if plane.ammo <= 0:
+		plane_ammo_label.text += " - Returning"
 	
 func _on_selected_plane_destroyed(_plane: PlaneUnit) -> void:
 	_disconnect_selected_plane()
@@ -253,6 +281,13 @@ func _on_unit_destroyed(unit: Area2D) -> void:
 	var bounty: int = data.bounty if data != null else 0
 	var unit_name: String = data.display_name if data != null else "Unit"
 	
+	if is_player:
+		_losses += 1
+	else:
+		_kills += 1
+		_earned += bounty
+	_refresh_summary()
+	
 	if unit is PlaneUnit:
 		var plane: PlaneUnit = unit as PlaneUnit
 		if not plane.pilot_name.is_empty():
@@ -265,7 +300,10 @@ func _on_unit_destroyed(unit: Area2D) -> void:
 		_log_event("%s destroyed" % unit_name, LOG_BAD)
 	else:
 		_log_event("%s destroyed  +$%d" % [unit_name, bounty], LOG_GOOD)
-	
+
+func _refresh_summary() -> void:
+	summary_label.text = "Kills: %d Losses: %d Bounty: +$%d" % [_kills, _losses, _earned] 
+
 func _buy_plane(data: UnitData) -> void:
 	if not GameManager.battle_active:
 		return
@@ -292,9 +330,12 @@ func _on_battle_ended(player_won: bool) -> void:
 		result_text = "TIME UP - %s" % result_text
 	result_label.text = result_text
 	result_label.modulate = Color("#2a9d8f") if player_won else Color("#e63946")
+	_refresh_summary()
 	end_overlay.visible = true
 	AudioManager.play_battle_end(player_won)
 	pause_overlay.visible = false
+	plane_panel.visible = false
+	restart_button.text = "Back To Map"
 	menu_button.visible = false
 	boss_bar.visible = false
 	if not CampaignManager.selected_island_id.is_empty():
@@ -307,11 +348,15 @@ func _on_battle_ended(player_won: bool) -> void:
 		CampaignManager.capture_island(island_id)
 		if not was_captured:
 			CampaignManager.try_counter_attack(0.35, island_id)
+			if not CampaignManager.last_event.is_empty():
+				_log_event(CampaignManager.last_event, LOG_BAD)
 		if CampaignManager.is_campaign_complete():
 			result_label.text = "CAMPAIGN COMPLETE"
 			_log_event("All islands secured!", LOG_GOOD)
 	elif not player_won and not CampaignManager.selected_island_id.is_empty():
 		CampaignManager.try_counter_attack(1)
+		if not CampaignManager.last_event.is_empty():
+			_log_event(CampaignManager.last_event, LOG_BAD)
 
 func _on_restart_pressed() -> void:
 	get_tree().paused = false
