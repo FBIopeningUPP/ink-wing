@@ -19,6 +19,8 @@ const TITLE_SCENE: String = "res://scenes/ui/title_screen.tscn"
 @onready var back_button: Button = $BackButton
 @onready var recruit_button: Button = $RecruitButton
 
+@onready var info_label: Label = $InfoLabel
+
 var _reset_armed: bool = false
 
 func _ready() -> void:
@@ -27,6 +29,8 @@ func _ready() -> void:
 	for i: int in island_button.size():
 		var idx: int = i
 		island_button[i].pressed.connect(func() -> void: _launch_island(idx))
+		island_button[i].mouse_entered.connect(func() -> void: _on_island_hovered(idx))
+		island_button[i].mouse_exited.connect(_on_island_unhovered)
 	
 	damage_button.pressed.connect(func() -> void: _buy_upgrade("damage"))
 	armor_button.pressed.connect(func() -> void: _buy_upgrade("armor"))
@@ -119,6 +123,24 @@ func _refresh_upgrade_button(button: Button, title: String, key: String) -> void
 func _buy_upgrade(key: String) -> void:
 	if CampaignManager.buy_upgrade(key):
 		AudioManager.play_confirm()
+
+func _on_island_hovered(index: int) -> void:
+	var island: Dictionary = CampaignManager.ISLANDS[index]
+	var island_name: String = str(island["name"])
+	if index >= CampaignManager.unlocked_islands:
+		info_label.text = "%s - locked" % island_name
+		return
+	var island_id: String = str(island["id"])
+	var region: Dictionary = RegionDirector.get_region_config(island_id)
+	var boss: UnitData = region["boss_data"] as UnitData
+	var boss_name: String = boss.display_name if boss != null else "?"
+	if CampaignManager.is_captured(island_id):
+		info_label.text = "%s - captured  - boss: %s" % [island_name, boss_name]
+	else:
+		info_label.text = "%s - reward $%d - boss: %s" % [island_name, int(island["reward"]), boss_name]
+
+func _on_island_unhovered() -> void:
+	info_label.text = ""
 
 func _launch_island(index: int) -> void:
 	if index >= CampaignManager.unlocked_islands:

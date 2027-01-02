@@ -17,8 +17,7 @@ var _active_region: Dictionary = {}
 
 func _ready() -> void:
 	_boss_timer = boss_spawn_delay
-	_active_region = _get_region_config(CampaignManager.selected_island_id)
-	# Skirmish has no region and no boss.
+	_active_region = RegionDirector.get_region_config(CampaignManager.selected_island_id)
 	_boss_spawned = CampaignManager.selected_island_id.is_empty()
 	
 	var bg: ColorRect = get_parent().get_node_or_null("PaperBackground") as ColorRect
@@ -53,7 +52,7 @@ func _spawn_boss() -> void:
 	boss_spawned.emit(boss)
 	AudioManager.play_explosion(true)
 
-func _get_region_config(island_id: String) -> Dictionary:
+static func get_region_config(island_id: String) -> Dictionary:
 	match island_id:
 		"mist_bay":
 			return {

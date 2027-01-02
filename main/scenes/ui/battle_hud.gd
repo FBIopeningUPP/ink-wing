@@ -42,6 +42,8 @@ const TITLE_SCENE: String = "res://scenes/ui/title_screen.tscn"
 
 @onready var summary_label: Label = $EndOverlay/Box/SummaryLabel
 
+@onready var muted_label: Label = $TopBar/MutedLabel
+
 var _selected_plane: PlaneUnit = null
 var _boss: PlaneUnit = null
 var _kills: int = 0
@@ -60,6 +62,8 @@ func _ready() -> void:
 	GameManager.money_changed.connect(_on_money_changed)
 	GameManager.pause_changed.connect(_on_pause_changed)
 	GameManager.battle_ended.connect(_on_battle_ended)
+	CampaignManager.ace_leveled_up.connect(_on_ace_leveled_up)
+	AudioManager.mute_changed.connect(_on_mute_changed)
 	
 	buy_fighter_button.pressed.connect(func() -> void: _buy_plane(FIGHTER_DATA))
 	buy_bomber_button.pressed.connect(func() -> void: _buy_plane(BOMBER_DATA))
@@ -67,7 +71,6 @@ func _ready() -> void:
 	restart_button.pressed.connect(_on_restart_pressed)
 	
 	menu_button.pressed.connect(_on_menu_pressed)
-	# Mouse-first buttons: never keep keyboard focus, or Space would buy again while pausing.
 	for button: Button in [buy_fighter_button, buy_bomber_button, buy_gunship_button, menu_button]:
 		button.focus_mode = Control.FOCUS_NONE
 	resume_button.pressed.connect(_on_resume_pressed)
@@ -82,6 +85,7 @@ func _ready() -> void:
 	if region_director != null:
 		region_director.boss_spawned.connect(_on_boss_spawned)
 	
+	_on_mute_changed(AudioManager.is_muted())
 	_on_money_changed(GameManager.money)
 	_on_pause_changed(get_tree().paused)
 	plane_panel.visible = false
@@ -102,8 +106,12 @@ func _exit_tree() -> void:
 		GameManager.pause_changed.disconnect(_on_pause_changed)
 	if GameManager.battle_ended.is_connected(_on_battle_ended):
 		GameManager.battle_ended.disconnect(_on_battle_ended)
+	if CampaignManager.ace_leveled_up.is_connected(_on_ace_leveled_up):
+		CampaignManager.ace_leveled_up.disconnect(_on_ace_leveled_up)
 	if get_tree().node_added.is_connected(_on_node_added):
 		get_tree().node_added.disconnect(_on_node_added)
+	if AudioManager.mute_changed.is_connected(_on_mute_changed):
+		AudioManager.mute_changed.disconnect(_on_mute_changed)
 	_disconnect_selected_plane()
 
 func _process(_delta: float) -> void:
@@ -158,6 +166,14 @@ func _on_pause_changed(paused: bool) -> void:
 	if not paused:
 		pause_overlay.visible = false
 		resume_button.release_focus()
+
+func _on_mute_changed(muted: bool) -> void:
+	muted_label.visible = muted
+
+func _on_ace_leveled_up(pilot_name: String, level: int) -> void:
+	_log_event("%s reached Lv.%d!" % [pilot_name, level], LOG_GOOD)
+	if _selected_plane != null and is_instance_valid(_selected_plane) and _selected_plane.pilot_name == pilot_name:
+		_on_selected_plane_stats_changed(_selected_plane)
 
 func _on_menu_pressed() -> void:
 	AudioManager.play_click()
@@ -325,6 +341,8 @@ func _buy_plane(data: UnitData) -> void:
 	_log_event("%s launched" % data.display_name)
 
 func _on_battle_ended(player_won: bool) -> void:
+	if not CampaignManager.selected_island_id.is_empty():
+		CampaignManager.last_event = ""
 	var result_text: String = "VICTORY" if player_won else "DEFEAT"
 	if GameManager.battle_time >= GameManager.BATTLE_DURATION:
 		result_text = "TIME UP - %s" % result_text
@@ -335,7 +353,7 @@ func _on_battle_ended(player_won: bool) -> void:
 	AudioManager.play_battle_end(player_won)
 	pause_overlay.visible = false
 	plane_panel.visible = false
-	restart_button.text = "Back To Map"
+	restart_button.text = "Back to Map" if not CampaignManager.selected_island_id.is_empty() else "Play Again"
 	menu_button.visible = false
 	boss_bar.visible = false
 	if not CampaignManager.selected_island_id.is_empty():

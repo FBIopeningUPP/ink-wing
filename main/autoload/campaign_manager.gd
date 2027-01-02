@@ -12,6 +12,7 @@ const RECRUIT_COST: int = 80
 const RECRUIT_NAMES: Array[String] = ["June", "Bram", "Sora", "Vale", "Nell", "Enzo", "Fia", "Dax", "Wren"]
 
 signal campaign_changed
+signal ace_leveled_up(pilot_name: String, level: int)
 
 var campaign_money: int = 150
 var captured_islands: Array[String] = []
@@ -111,12 +112,18 @@ func buy_upgrade(key: String, max_level: int = 5, base_cost: int = 100) -> bool:
 	return true
 
 func get_damage_multiplier() -> float:
+	if selected_island_id.is_empty():
+		return 1
 	return 1 + 0.15 * float(get_upgrade_level("damage"))
 
 func get_hp_multiplier() -> float:
+	if selected_island_id.is_empty():
+		return 1
 	return 1 + 0.15 * float(get_upgrade_level("armor"))
 
 func get_speed_multiplier() -> float:
+	if selected_island_id.is_empty():
+		return 1
 	return 1 + 0.08 * float(get_upgrade_level("speed"))
 
 func get_ace(pilot_name: String) -> Dictionary:
@@ -139,10 +146,14 @@ func add_ace_kill(pilot_name: String) -> void:
 	if ace.is_empty() or not bool(ace["alive"]):
 		return
 	var kills: int = int(ace["kills"]) + 1
+	var new_level: int = 1 + kills / 2
+	var leveled_up: bool = new_level > int(ace["level"])
 	ace["kills"] = kills
-	ace["level"] = 1 + kills / 2
+	ace["level"] = new_level
 	save_game()
 	campaign_changed.emit()
+	if leveled_up:
+		ace_leveled_up.emit(pilot_name, new_level)
 
 func lose_ace(pilot_name: String) -> void:
 	if selected_island_id.is_empty():

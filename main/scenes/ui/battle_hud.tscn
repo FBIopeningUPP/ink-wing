@@ -56,6 +56,12 @@ layout_mode = 2
 text = "PAUSED"
 theme_override_colors/font_color = Color(0.756863, 0.0705882, 0.121569, 1)
 
+[node name="MutedLabel" type="Label" parent="TopBar"]
+visible = false
+layout_mode = 2
+text = "MUTED"
+theme_override_colors/font_color = Color(0.290196, 0.305882, 0.411765, 1)
+
 [node name="BuyBar" type="HBoxContainer" parent="."]
 anchors_preset = 2
 anchor_top = 1.0
